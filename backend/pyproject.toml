@@ -26,7 +26,7 @@ dependencies = [
     # Reading bills: the fiscal QR code (zxing-cpp) in pages rendered as images (Pillow).
     "zxing-cpp>=3.1",
     "pillow>=12.3,<14",
-    "apprise>=2.0,<2.3",
+    "apprise>=2.0,<2.4",
     # Optional: Claude reads what the local parsers cannot, when an API key is set.
     "anthropic>=1.13,<2.12",
     # Time zones for TZ, which the slim base image may not carry.
