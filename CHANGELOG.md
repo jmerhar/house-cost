@@ -4,6 +4,20 @@ Every release of House costs, newest first. The image is `ghcr.io/jmerhar/house-
 follow semantic versioning: a major release needs something done by whoever runs it, and says
 what under **Upgrading**. Before 1.0, a minor release may.
 
+## Unreleased
+
+### Added
+
+- Bills from SMAS (Sintra's water, sanitation and waste service) are read in full: their parts
+  as lines, the water billed in m³, the supply point and the meter, the period and the due date.
+
+### Fixed
+
+- Bills that print their due date without "de" ("Data limite pagamento") and their billing period
+  under its label are read by the generic reader, as are dates written year first (2026.11.24).
+- Amounts with four decimals, such as unit prices, are rounded to the cent rather than read as
+  unreadable.
+
 ## 1.2.0 — 2026-11-02
 
 ### Changed
