@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 #: Portuguese month names and their abbreviations, without accents, by number.
 MONTHS = {
@@ -14,8 +15,12 @@ MONTHS = {
 
 #: An amount as bills print it: "287,59", "1 284,00", "1.234,56", "19.98", "0,805".
 AMOUNT = r"-?\d{1,3}(?:[ . ]\d{3})*(?:[.,]\d{1,3})|-?\d+(?:[.,]\d{1,3})?"
-#: A date as bills print it: "18/10/2026", "23-10-2026", "21 setembro 2026", "28 jul 2027".
-DATE = r"\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|\d{1,2}\s+(?:de\s+)?[a-zçã]{3,9}\.?\s+(?:de\s+)?\d{4}"
+#: A date as bills print it: "18/10/2026", "23-10-2026", "2026.10.18", "21 setembro 2026",
+#: "28 jul 2027".
+DATE = (
+    r"\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}"
+    r"|\d{1,2}\s+(?:de\s+)?[a-zçã]{3,9}\.?\s+(?:de\s+)?\d{4}"
+)
 
 
 def plain(text: str) -> str:
@@ -29,18 +34,18 @@ def plain(text: str) -> str:
     return folded.replace("º", "o").replace("°", "o")
 
 
-def cents(text: str, decimals: int = 2) -> int | None:
-    """An amount's text as cents, rounding a third decimal ("17,663" → 1766), or None."""
-    value = text.replace(" ", " ").strip()
+def cents(text: str) -> int | None:
+    """An amount's text as cents, rounding half up past the second decimal ("17,663" → 1766,
+    "25,6756" → 2568), or None."""
+    value = text.replace("\xa0", " ").strip()
     negative = value.startswith("-")
     value = value.lstrip("-")
-    match = re.fullmatch(r"(\d{1,3}(?:[ .]\d{3})+|\d+)(?:[.,](\d{1,3}))?", value)
+    match = re.fullmatch(r"(\d{1,3}(?:[ .]\d{3})+|\d+)(?:[.,](\d{1,4}))?", value)
     if not match:
         return None
-    whole = int(re.sub(r"[ .]", "", match.group(1)))
-    fraction = (match.group(2) or "").ljust(3, "0")
-    thousandths = whole * 1000 + int(fraction)
-    result = (thousandths + 5) // 10 if decimals == 2 else thousandths
+    whole = re.sub(r"[ .]", "", match.group(1))
+    exact = Decimal(f"{whole}.{match.group(2) or '0'}") * 100
+    result = int(exact.to_integral_value(rounding=ROUND_HALF_UP))
     return -result if negative else result
 
 
@@ -56,12 +61,16 @@ def number(text: str) -> float | None:
 
 
 def day(text: str) -> date | None:
-    """A date's text as a date, day first, or None."""
+    """A date's text as a date, day first or year first, or None."""
     value = plain(text).strip()
     numeric = re.fullmatch(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})", value)
+    year_first = re.fullmatch(r"(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})", value)
     try:
         if numeric:
             return date(int(numeric.group(3)), int(numeric.group(2)), int(numeric.group(1)))
+        if year_first:
+            year, month, day_ = (int(part) for part in year_first.groups())
+            return date(year, month, day_)
         written = re.fullmatch(r"(\d{1,2})\s+(?:de\s+)?([a-z]{3,9})\.?\s+(?:de\s+)?(\d{4})", value)
         if written and written.group(2) in MONTHS:
             return date(int(written.group(3)), MONTHS[written.group(2)], int(written.group(1)))
