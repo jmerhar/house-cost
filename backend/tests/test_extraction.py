@@ -144,6 +144,14 @@ class TestParsers:
             date(2027, 1, 31),
         )
 
+    def test_generic_reads_a_period_printed_under_its_label_and_a_due_date_without_de(self) -> None:
+        found = generic(
+            "Período de Faturação(47 DIAS)\n2026.10.06 a 2026.11.21\n"
+            "DATA LIMITE PAGAMENTO 2026.12.21"
+        )
+        assert (found.period_start, found.period_end) == (date(2026, 10, 6), date(2026, 11, 21))
+        assert found.due_date == date(2026, 12, 21)
+
     def test_generic_reads_nothing_from_nothing(self) -> None:
         assert generic("hello") == Findings()
 

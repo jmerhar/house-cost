@@ -67,10 +67,10 @@ def generic(text: str) -> Findings:
         text, r"fatura[^\n]*?\bde\b"
     )
     found.total_cents = _cents_after(text, r"total a pagar") or _cents_after(text, r"valor a pagar")
-    found.due_date = _date_after(text, r"data limite de pagamento") or _date_after(
+    found.due_date = _date_after(text, r"data limite (?:de )?pagamento") or _date_after(
         text, r"a partir de"
     )
-    period = re.search(rf"periodo de faturacao[^\n\d]*({DATE})\s*a\s*({DATE})", flat)
+    period = re.search(rf"periodo de faturacao[^\n]*?\s*({DATE})\s*a\s*({DATE})", flat)
     if period:
         found.period_start, found.period_end = day(period.group(1)), day(period.group(2))
     return found
