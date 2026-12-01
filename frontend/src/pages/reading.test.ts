@@ -131,7 +131,11 @@ describe("a read bill in the form", () => {
         service_id: null,
         sources: { invoice_number: "claude" },
         lines: [],
-        readings: [{ quantity: "water_m3", value: 9, unit_price: null }],
+        readings: [
+          { quantity: "water_m3", value: 9, unit_price: null },
+          { quantity: "water_m3", value: 20, unit_price: 0.92 },
+          { quantity: "electricity_kwh", value: 300, unit_price: null },
+        ],
         service_changes: { ends_on: null, renews_automatically: null, lock_in_until: null },
       }),
       file: file(),
@@ -146,7 +150,9 @@ describe("a read bill in the form", () => {
     expect(screen.getByText(/Claude read some of it/)).toBeInTheDocument();
     expect(screen.getByText(/Claude could not read this bill/)).toBeInTheDocument();
     expect(screen.getByText("The supplier with NIF 506743357 is not on file yet. Enter its name above, and saving adds it to your suppliers.")).toBeInTheDocument();
-    expect(screen.getByText("Water: 9 m³ at €—/m³")).toBeInTheDocument();
+    expect(screen.getByText("Water: 9 m³")).toBeInTheDocument();
+    expect(screen.getByText("Water: 20 m³ at €0.92/m³")).toBeInTheDocument();
+    expect(screen.getByText("Electricity: 300 kWh")).toBeInTheDocument();
     expect(screen.queryByText(/bill's QR code/)).not.toBeInTheDocument();
     expect(screen.queryByText("Update the service as well")).not.toBeInTheDocument();
     expect(screen.getByLabelText("Amount (€)")).toHaveValue("");

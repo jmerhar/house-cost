@@ -441,9 +441,15 @@
         <ul class="list">
           {#each readings as reading, index (index)}
             <li>
-              {reading.quantity === "electricity_kwh"
-                ? m.reading_kwh({ value: reading.value.toLocaleString(intlLocale()), price: reading.unit_price ?? "—" })
-                : m.reading_m3({ value: reading.value.toLocaleString(intlLocale()), price: reading.unit_price ?? "—" })}
+              {#if reading.unit_price == null}
+                {reading.quantity === "electricity_kwh"
+                  ? m.reading_kwh({ value: reading.value.toLocaleString(intlLocale()) })
+                  : m.reading_m3({ value: reading.value.toLocaleString(intlLocale()) })}
+              {:else}
+                {reading.quantity === "electricity_kwh"
+                  ? m.reading_kwh_price({ value: reading.value.toLocaleString(intlLocale()), price: reading.unit_price })
+                  : m.reading_m3_price({ value: reading.value.toLocaleString(intlLocale()), price: reading.unit_price })}
+              {/if}
             </li>
           {/each}
         </ul>
