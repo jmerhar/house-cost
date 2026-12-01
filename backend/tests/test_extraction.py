@@ -8,10 +8,27 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from synthetic import MEO_ENERGIA_QR, meo_bill, meo_energia_bill, pdf, qr_png, scanned
+from synthetic import (
+    MEO_ENERGIA_QR,
+    SMAS_PAGES,
+    meo_bill,
+    meo_energia_bill,
+    pdf,
+    qr_png,
+    scanned,
+    smas_bill,
+)
 
 from house_cost.extraction import atcud, ocr
-from house_cost.extraction.parsers import Findings, generic, meo, meo_energia, parse
+from house_cost.extraction.parsers import (
+    Findings,
+    Reading,
+    generic,
+    meo,
+    meo_energia,
+    parse,
+    smas,
+)
 from house_cost.extraction.pipeline import Extraction, _balance, extract
 from house_cost.extraction.text import after, cents, day, nifs, number, plain
 
@@ -209,6 +226,43 @@ class TestParsers:
         assert found.lock_in_until == date(2027, 7, 28)
         assert found.identifiers == {"Serviço": "1700000001"}
 
+    def test_smas_reads_its_parts_water_and_identifiers(self) -> None:
+        found = smas("\n".join(line for page in SMAS_PAGES for line in page))
+
+        assert found.total_cents == 5692
+        assert (found.period_start, found.period_end) == (date(2026, 3, 1), date(2026, 3, 31))
+        assert found.due_date == date(2026, 4, 21)
+        assert found.lines == [
+            ("Water", 2012),
+            ("Sanitation", 1750),
+            ("Waste", 1235),
+            ("State charges", 600),
+            ("Services", -25),
+            ("VAT", 120),
+        ]
+        assert found.readings == [Reading("water_m3", 20.0)]
+        assert found.identifiers == {"Código Local": "2200001", "Contador": "00020304050"}
+
+    def test_smas_reads_nothing_from_a_page_without_its_parts(self) -> None:
+        found = smas("Total a pagar 5,00")
+
+        assert (found.total_cents, found.lines, found.readings, found.identifiers) == (
+            500,
+            [],
+            [],
+            {},
+        )
+
+    def test_smas_gives_no_lines_when_its_summary_labels_are_reordered(self) -> None:
+        text = "\n".join(line for page in SMAS_PAGES for line in page)
+        reordered = text.replace(
+            "CONTAS DE SANEAMENTO\nCONTAS DE RESÍDUOS URBANOS",
+            "CONTAS DE RESÍDUOS URBANOS\nCONTAS DE SANEAMENTO",
+        )
+
+        assert smas(reordered).lines == []
+        assert smas(reordered).readings == [Reading("water_m3", 20.0)]
+
     def test_the_supplier_picks_the_parser(self) -> None:
         text = "Consumo em Simples 1 (kWh) € 0,10\nTotal a pagar 1,00"
         assert parse(text, "506743357").readings
@@ -321,6 +375,14 @@ class TestPipeline:
 
         assert (result.issuer_nif, result.supplier_name) == ("501234567", None)
 
+    def test_a_smas_bill_is_read_in_full_before_it_is_on_file(self, tmp_path: Path) -> None:
+        result = extract(_file(tmp_path, smas_bill()), "application/pdf", set())
+
+        assert (result.issuer_nif, result.supplier_name) == ("680000054", "SMAS Sintra")
+        assert sum(amount for _, amount in result.findings.lines) == result.findings.total_cents
+        assert result.sources["lines"] == "text" and result.sources["readings"] == "text"
+        assert result.warnings == []
+
     def test_an_unknown_suppliers_bill_gets_the_generic_parser(self, tmp_path: Path) -> None:
         result = extract(
             _file(tmp_path, pdf(["Fatura N.o: FT 9/9 de 01/02/2027", "Total a pagar: 12,00"])),
@@ -411,6 +473,7 @@ def test_real_samples() -> None:  # pragma: no cover - runs only against local, 
             "kwh": result.findings.readings[0].value if result.findings.readings else None,
             "lock_in_until": str(result.findings.lock_in_until),
             "ends_on": str(result.findings.ends_on),
+            "due_date": str(result.findings.due_date),
             "period": [str(result.findings.period_start), str(result.findings.period_end)],
         }
         assert {key: got[key] for key in want} == want, name

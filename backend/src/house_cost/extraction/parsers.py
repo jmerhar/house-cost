@@ -150,17 +150,59 @@ def meo(text: str) -> Findings:
     return found
 
 
+#: SMAS's bill starts with a summary that lists its parts' labels, then their amounts in the same
+#: order: water, sanitation, waste, state charges, services (a discount), then VAT. Its amounts
+#: carry four decimals, so the labels are matched as a block rather than each amount on its own.
+SMAS_PARTS = re.compile(
+    r"contas de agua\s*\n\s*contas de saneamento\s*\n\s*contas de residuos urbanos\s*\n"
+    r"\s*contas do estado\s*\n\s*serv\S*\s+prestad\S*\s*\n\s*iva\s*\n"
+    r"\s*(-?\d+,\d{4})\s*\n\s*(-?\d+,\d{4})\s*\n\s*(-?\d+,\d{4})\s*\n"
+    r"\s*(-?\d+,\d{4})\s*\n\s*(-?\d+,\d{4})\s*\n\s*(\d+,\d{4})"
+)
+SMAS_LABELS = ("Water", "Sanitation", "Waste", "State charges", "Services", "VAT")
+
+
+def smas(text: str) -> Findings:
+    """SMAS's water, sanitation and waste bill: also its parts as lines, the water it bills in m³,
+    the supply point and the meter it names.
+
+    Its unit prices vary by tier, so no single price is read. Lines are read only when the summary
+    lists its six labels in the usual order, followed by six amounts; the amounts are taken in
+    that same order, so a summary that reorders its amounts alone is not detected.
+    """
+    found = generic(text)
+    flat = plain(text)
+    match = SMAS_PARTS.search(flat)
+    if match:
+        found.lines = [
+            (label, cents(amount))
+            for label, amount in zip(SMAS_LABELS, match.groups(), strict=True)
+        ]
+    billed = re.search(r"(\d+) m3 consumo", flat)
+    if billed:
+        found.readings.append(Reading("water_m3", float(billed.group(1))))
+    supply = re.search(r"codigo local\s*-?\s*(\d+)", flat)
+    if supply:
+        found.identifiers["Código Local"] = supply.group(1)
+    meter = re.search(rf"(\d{{6,}}) \d{{1,2}} ({DATE})", flat)
+    if meter:
+        found.identifiers["Contador"] = meter.group(1)
+    return found
+
+
 #: The name of each supplier whose bills are read in full, by NIF: proposed for a bill from one
 #: that is not on file yet, which saving the bill then adds.
 NAMES: dict[str, str] = {
     "506743357": "MEO Energia",
     "504615947": "MEO",
+    "680000054": "SMAS Sintra",
 }
 
 #: The parser for each supplier whose bills are read in full, by NIF.
 BY_NIF: dict[str, Callable[[str], Findings]] = {
     "506743357": meo_energia,
     "504615947": meo,
+    "680000054": smas,
 }
 
 

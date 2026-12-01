@@ -112,6 +112,46 @@ def meo_bill() -> bytes:
     return pdf(*MEO_PAGES)
 
 
+#: SMAS's water bill: its summary, which lists each part's label and then its amounts in order, and
+#: the detail page with the consumption. Every value is invented.
+SMAS_PAGES = [
+    [
+        "Resumo da FATURA nº FT 20260/00000001",
+        "Data de Emissão: 2026.03.31",
+        "Período de Faturação(31 DIAS)",
+        "2026.03.01 a 2026.03.31",
+        "Total 56,92",
+        "Código Local - 2200001",
+        "CONTAS DE ÁGUA",
+        "CONTAS DE SANEAMENTO",
+        "CONTAS DE RESÍDUOS URBANOS",
+        "CONTAS DO ESTADO",
+        "SERV. PRESTADOS",
+        "IVA",
+        "20,1234",
+        "17,5000",
+        "12,3456",
+        "6,0000",
+        "-0,2500",
+        "1,2000",
+        "JANZ 00020304050 15 2026.02.10",
+        "Valor a Pagar 56,92 Débito a partir de 2026.04.21",
+        "DATA LIMITE PAGAMENTO 2026.04.21",
+        "Cont. nº 680 000 054",
+    ],
+    [
+        "FATURA nº FT 20260/00000001, emitida em 2026.03.31",
+        "20 m3 Consumo",
+        "VALOR DA FATURA nº FT 20260/00000001 56,92",
+    ],
+]
+
+
+def smas_bill() -> bytes:
+    """SMAS's water bill, laid out as its pages are."""
+    return pdf(*SMAS_PAGES)
+
+
 def scanned(lines: list[str], *, qr: str | None = None, as_pdf: bool = True) -> bytes:
     """A page with no text layer, only an image of ``lines`` (and a QR code), as a scan or a photo
     of a bill is: a PDF wrapping the image, or the PNG itself."""
