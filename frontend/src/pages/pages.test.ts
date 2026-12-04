@@ -654,7 +654,7 @@ describe("Admin", () => {
     await fireEvent.input(within(form).getByLabelText("Name"), { target: { value: "Marta" } });
     await fireEvent.input(within(form).getByLabelText("Username"), { target: { value: "marta" } });
     await fireEvent.change(within(form).getByLabelText("Household"), { target: { value: String(OWNERS.id) } });
-    await fireEvent.input(within(form).getByLabelText("Password"), { target: { value: "first password" } });
+    await fireEvent.input(within(form).getByLabelText(/^Password/), { target: { value: "first password" } });
     await fireEvent.input(within(form).getByLabelText("Email address"), { target: { value: "marta@example.com" } });
     await fireEvent.input(within(form).getByLabelText("Phone number (Signal)"), { target: { value: "913 000 000" } });
     await fireEvent.submit(form);
@@ -679,6 +679,59 @@ describe("Admin", () => {
     await waitFor(() =>
       expect(calls.find((c) => c.method === "PUT")?.body).toMatchObject({ active: false, password: null, email: "", phone: "+351910000000" }),
     );
+  });
+
+  it("adds someone without a password and shows the invitation link to send them", async () => {
+    const marta = { ...PEOPLE[1], id: 3, name: "Marta", login: "marta", has_password: false };
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { api, calls } = adminApi({
+      "POST /people": marta,
+      "POST /people/3/invitation": { token: "tok/en", expires_at: "2026-12-11T15:00:00Z" },
+    });
+    renderPage(Admin, appFor(api));
+    await fireEvent.click(await screen.findByRole("button", { name: "Add a person" }));
+    const form = screen.getByRole("button", { name: "Save" }).closest("form")!;
+    await fireEvent.input(within(form).getByLabelText("Name"), { target: { value: "Marta" } });
+    await fireEvent.input(within(form).getByLabelText("Username"), { target: { value: "marta" } });
+    await fireEvent.submit(form);
+
+    const panel = await screen.findByRole("region", { name: "Invitation link for Marta" });
+    expect(calls.find((c) => c.method === "POST" && c.path === "/people")?.body).toMatchObject({ password: null });
+    const url = `${location.origin}/welcome#tok%2Fen`;
+    expect(within(panel).getByRole("textbox")).toHaveValue(url);
+    expect(panel).toHaveTextContent("until 11 Dec 2026");
+    await fireEvent.click(within(panel).getByRole("button", { name: "Copy" }));
+    expect(writeText).toHaveBeenCalledWith(url);
+    expect(within(panel).getByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
+  it("makes a reset link for someone with a password, and cancels a pending one", async () => {
+    const pending = [
+      { ...PEOPLE[0] },
+      { ...PEOPLE[1], invited_until: "2026-12-11T15:00:00Z" },
+      { ...PEOPLE[1], id: 3, name: "Marta", login: "marta", has_password: false },
+      { ...PEOPLE[1], id: 4, name: "Rui", login: "rui", active: false },
+    ];
+    const { api, calls } = adminApi({
+      "GET /people": pending,
+      "POST /people/2/invitation": { token: "reset", expires_at: "2026-12-11T15:00:00Z" },
+      "DELETE /people/2/invitation": () => undefined,
+    });
+    renderPage(Admin, appFor(api));
+
+    expect(await screen.findByText(/tiago · .* · Link valid until 11 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/marta · .* · No password yet/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Password reset link" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Invitation link" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Cancel the link" })).toHaveLength(1);
+
+    await fireEvent.click(screen.getAllByRole("button", { name: "Password reset link" })[1]!);
+    expect(await screen.findByRole("region", { name: "Password reset link for Tiago" })).toBeInTheDocument();
+
+    await fireEvent.click(screen.getByRole("button", { name: "Cancel the link" }));
+    await waitFor(() => expect(calls.some((c) => c.method === "DELETE" && c.path === "/people/2/invitation")).toBe(true));
+    expect(screen.queryByRole("region", { name: "Password reset link for Tiago" })).not.toBeInTheDocument();
   });
 
   it("adds a category and a rule from a date, and deletes an unused rule", async () => {

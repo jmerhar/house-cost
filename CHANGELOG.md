@@ -4,6 +4,15 @@ Every release of House costs, newest first. The image is `ghcr.io/jmerhar/house-
 follow semantic versioning: a major release needs something done by whoever runs it, and says
 what under **Upgrading**. Before 1.0, a minor release may.
 
+## Unreleased
+
+### Added
+
+- Invitation links: an administrator can add someone without a password and send them a link to
+  choose their own, or send anyone a link to choose a new one in place of a forgotten password.
+  A link works once and for seven days, and can be cancelled; following a reset link logs the
+  person out everywhere else.
+
 ## 1.3.1 — 2026-12-01
 
 ### Fixed

@@ -26,6 +26,8 @@ const BY_CODE: Record<string, () => string> = {
   overlaps_closed_period: m.error_overlaps_closed_period,
   already_closed: m.error_already_closed,
   already_set_up: m.error_already_set_up,
+  invitation_not_found: m.error_invitation_not_found,
+  person_inactive: m.error_person_inactive,
   invalid: m.error_invalid,
   passkey_rejected: m.error_passkey_rejected,
   passkey_unknown: m.error_passkey_unknown,

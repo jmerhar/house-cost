@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import PasskeyOffer from "../lib/PasskeyOffer.svelte";
-import { passkeyOfferDeclined, passkeyUsedHere, rememberPasskeyUsed, type Authenticator } from "../lib/passkeys";
+import { declinePasskeyOffer, passkeyOfferDeclined, passkeyUsedHere, rememberPasskeyUsed, type Authenticator } from "../lib/passkeys";
 import { ADMIN, MEMBER, appFor, fakeApi, fakeAuthenticator, refuse, renderPage } from "../testing";
 import Login from "./Login.svelte";
+import Welcome from "./Welcome.svelte";
 
 afterEach(() => {
   localStorage.clear();
@@ -209,5 +210,62 @@ describe("the offer after a password login", () => {
     current = fakeAuthenticator({ made: true });
     await fireEvent.click(screen.getByRole("button", { name: "Set it up" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be verified");
+  });
+});
+
+describe("choosing a password from a link", () => {
+  const MARTA = { name: "Marta", login: "marta", reset: false };
+
+  async function choose(password = "correct horse battery"): Promise<void> {
+    await fireEvent.input(screen.getByLabelText(/^Password\s*At least/), { target: { value: password } });
+    await fireEvent.input(screen.getByLabelText("Repeat password"), { target: { value: password } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save and log in" }));
+  }
+
+  it("logs the person in and offers a passkey on a device that can make one", async () => {
+    const onDone = vi.fn();
+    const { api } = fakeApi({ "POST /invitations/accept": MEMBER });
+    const app = appFor(api, ADMIN, fakeAuthenticator());
+    app.me = null;
+    renderPage(Welcome, app, { token: "t", invitation: MARTA, onDone });
+
+    await choose();
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(app.me).toEqual(MEMBER);
+    expect(app.offerPasskey).toBe(true);
+  });
+
+  it("does not offer a passkey again once the offer was declined", async () => {
+    declinePasskeyOffer();
+    const onDone = vi.fn();
+    const { api } = fakeApi({ "POST /invitations/accept": MEMBER });
+    const app = appFor(api, ADMIN, fakeAuthenticator());
+    renderPage(Welcome, app, { token: "t", invitation: MARTA, onDone });
+
+    await choose();
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(app.offerPasskey).toBe(false);
+  });
+
+  it("offers no passkey when the device cannot say whether it has a reader", async () => {
+    const onDone = vi.fn();
+    const { api } = fakeApi({ "POST /invitations/accept": MEMBER });
+    const authenticator = { ...fakeAuthenticator(), builtIn: () => Promise.reject(new Error("unavailable")) };
+    const app = appFor(api, ADMIN, authenticator);
+    renderPage(Welcome, app, { token: "t", invitation: MARTA, onDone });
+
+    await choose();
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(app.offerPasskey).toBe(false);
+  });
+
+  it("says so when the link stopped working meanwhile", async () => {
+    const onDone = vi.fn();
+    const { api } = fakeApi({ "POST /invitations/accept": refuse(404, "invitation_not_found") });
+    renderPage(Welcome, appFor(api), { token: "t", invitation: MARTA, onDone });
+
+    await choose();
+    expect(await screen.findByRole("alert")).toHaveTextContent("This link no longer works.");
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

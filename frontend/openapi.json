@@ -1174,6 +1174,87 @@
         "title": "HouseholdOut",
         "type": "object"
       },
+      "InvitationAccept": {
+        "properties": {
+          "password": {
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "InvitationAccept",
+        "type": "object"
+      },
+      "InvitationLink": {
+        "description": "A new invitation or reset link's token, for the interface to build the link from.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "title": "InvitationLink",
+        "type": "object"
+      },
+      "InvitationLookup": {
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "InvitationLookup",
+        "type": "object"
+      },
+      "InvitationOut": {
+        "description": "Whom a link is for, as its page greets them.",
+        "properties": {
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reset": {
+            "title": "Reset",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "login",
+          "reset"
+        ],
+        "title": "InvitationOut",
+        "type": "object"
+      },
       "LineIn": {
         "description": "A line of a bill. ``id`` names an existing line, whose split is kept if nothing that\ndecides it (the category, the amount, the bill's date) has changed.",
         "properties": {
@@ -1628,6 +1709,17 @@
             ],
             "title": "Email"
           },
+          "has_password": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Has Password"
+          },
           "household_id": {
             "title": "Household Id",
             "type": "integer"
@@ -1635,6 +1727,18 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "invited_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invited Until"
           },
           "language": {
             "anyOf": [
@@ -1688,7 +1792,9 @@
           "household_id",
           "active",
           "email",
-          "phone"
+          "phone",
+          "has_password",
+          "invited_until"
         ],
         "title": "PersonDetail",
         "type": "object"
@@ -1733,10 +1839,17 @@
             "type": "string"
           },
           "password": {
-            "maxLength": 500,
-            "minLength": 10,
-            "title": "Password",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
           },
           "phone": {
             "default": "",
@@ -1758,8 +1871,7 @@
         "required": [
           "name",
           "login",
-          "household_id",
-          "password"
+          "household_id"
         ],
         "title": "PersonIn",
         "type": "object"
@@ -3754,7 +3866,7 @@
         ]
       },
       "patch": {
-        "description": "Change one's own name, language or password.\n\nA new password needs the current one, and ends every other session of this person.",
+        "description": "Change one's own name, language or password.\n\nA new password needs the current one, ends every other session of this person and cancels\nany pending reset link.",
         "operationId": "update_me_api_auth_me_patch",
         "requestBody": {
           "content": {
@@ -5105,6 +5217,90 @@
         ]
       }
     },
+    "/api/invitations/accept": {
+      "post": {
+        "description": "Set the password from a link and log the person in. The link is spent, any other browser\nthey were logged in on is logged out, and so is whoever this browser was logged in as.",
+        "operationId": "accept_invitation_api_invitations_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationAccept"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Invitation",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
+    "/api/invitations/lookup": {
+      "post": {
+        "description": "Whom a link is for, so its page can greet them; a link that is not live is a 404.",
+        "operationId": "read_invitation_api_invitations_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationLookup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Invitation",
+        "tags": [
+          "invitations"
+        ]
+      }
+    },
     "/api/people": {
       "get": {
         "description": "Everyone who can log in, by name.",
@@ -5131,7 +5327,7 @@
         ]
       },
       "post": {
-        "description": "Give someone a login, with a first password they can change themselves.",
+        "description": "Give someone a login: with a first password they can change themselves, or with none,\nfor an invitation link to let them choose it.",
         "operationId": "create_person_api_people_post",
         "requestBody": {
           "content": {
@@ -5173,7 +5369,7 @@
     },
     "/api/people/{person_id}": {
       "put": {
-        "description": "Change someone's details, role or household, deactivate them, or reset their password.\n\nThe last active admin cannot be demoted or deactivated, so the app always has one. A reset\npassword or a deactivation ends the person's sessions.",
+        "description": "Change someone's details, role or household, deactivate them, or reset their password.\n\nThe last active admin cannot be demoted or deactivated, so the app always has one. A reset\npassword or a deactivation ends the person's sessions and cancels their link.",
         "operationId": "update_person_api_people__person_id__put",
         "parameters": [
           {
@@ -5219,6 +5415,83 @@
           }
         },
         "summary": "Update Person",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/people/{person_id}/invitation": {
+      "delete": {
+        "description": "Cancel the person's link, if they have one; the activity log notes it only when they did.",
+        "operationId": "uninvite_api_people__person_id__invitation_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person_id",
+            "required": true,
+            "schema": {
+              "title": "Person Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Uninvite",
+        "tags": [
+          "people"
+        ]
+      },
+      "post": {
+        "description": "A link for the person to choose their own password, replacing any earlier one: their\nfirst, or a new one in place of a forgotten one. Only the link carries the token.",
+        "operationId": "invite_api_people__person_id__invitation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "person_id",
+            "required": true,
+            "schema": {
+              "title": "Person Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite",
         "tags": [
           "people"
         ]

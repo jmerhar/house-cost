@@ -136,7 +136,8 @@ export interface paths {
          * Update Me
          * @description Change one's own name, language or password.
          *
-         *     A new password needs the current one, and ends every other session of this person.
+         *     A new password needs the current one, ends every other session of this person and cancels
+         *     any pending reset link.
          */
         patch: operations["update_me_api_auth_me_patch"];
         trace?: never;
@@ -629,6 +630,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/invitations/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invitation
+         * @description Set the password from a link and log the person in. The link is spent, any other browser
+         *     they were logged in on is logged out, and so is whoever this browser was logged in as.
+         */
+        post: operations["accept_invitation_api_invitations_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/invitations/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Invitation
+         * @description Whom a link is for, so its page can greet them; a link that is not live is a 404.
+         */
+        post: operations["read_invitation_api_invitations_lookup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/people": {
         parameters: {
             query?: never;
@@ -644,7 +686,8 @@ export interface paths {
         put?: never;
         /**
          * Create Person
-         * @description Give someone a login, with a first password they can change themselves.
+         * @description Give someone a login: with a first password they can change themselves, or with none,
+         *     for an invitation link to let them choose it.
          */
         post: operations["create_person_api_people_post"];
         delete?: never;
@@ -666,11 +709,36 @@ export interface paths {
          * @description Change someone's details, role or household, deactivate them, or reset their password.
          *
          *     The last active admin cannot be demoted or deactivated, so the app always has one. A reset
-         *     password or a deactivation ends the person's sessions.
+         *     password or a deactivation ends the person's sessions and cancels their link.
          */
         put: operations["update_person_api_people__person_id__put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/people/{person_id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite
+         * @description A link for the person to choose their own password, replacing any earlier one: their
+         *     first, or a new one in place of a forgotten one. Only the link carries the token.
+         */
+        post: operations["invite_api_people__person_id__invitation_post"];
+        /**
+         * Uninvite
+         * @description Cancel the person's link, if they have one; the activity log notes it only when they did.
+         */
+        delete: operations["uninvite_api_people__person_id__invitation_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1488,6 +1556,43 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** InvitationAccept */
+        InvitationAccept: {
+            /** Password */
+            password: string;
+            /** Token */
+            token: string;
+        };
+        /**
+         * InvitationLink
+         * @description A new invitation or reset link's token, for the interface to build the link from.
+         */
+        InvitationLink: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Token */
+            token: string;
+        };
+        /** InvitationLookup */
+        InvitationLookup: {
+            /** Token */
+            token: string;
+        };
+        /**
+         * InvitationOut
+         * @description Whom a link is for, as its page greets them.
+         */
+        InvitationOut: {
+            /** Login */
+            login: string;
+            /** Name */
+            name: string;
+            /** Reset */
+            reset: boolean;
+        };
         /**
          * LineIn
          * @description A line of a bill. ``id`` names an existing line, whose split is kept if nothing that
@@ -1651,10 +1756,14 @@ export interface components {
             active: boolean;
             /** Email */
             email: string | null;
+            /** Has Password */
+            has_password: boolean | null;
             /** Household Id */
             household_id: number;
             /** Id */
             id: number;
+            /** Invited Until */
+            invited_until: string | null;
             /** Language */
             language: ("en" | "pt-PT") | null;
             /** Login */
@@ -1685,7 +1794,7 @@ export interface components {
             /** Name */
             name: string;
             /** Password */
-            password: string;
+            password?: string | null;
             /**
              * Phone
              * @default
@@ -3441,6 +3550,72 @@ export interface operations {
             };
         };
     };
+    accept_invitation_api_invitations_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_invitation_api_invitations_lookup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvitationLookup"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_people_api_people_get: {
         parameters: {
             query?: never;
@@ -3517,6 +3692,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PersonDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_api_people__person_id__invitation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvitationLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uninvite_api_people__person_id__invitation_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                person_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

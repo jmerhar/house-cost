@@ -21,6 +21,8 @@ export type HouseholdIn = Schemas["HouseholdIn"];
 export type Person = Schemas["PersonDetail"];
 export type PersonIn = Schemas["PersonIn"];
 export type PersonUpdate = Schemas["PersonUpdate"];
+export type InvitationLink = Schemas["InvitationLink"];
+export type InvitationOut = Schemas["InvitationOut"];
 export type Category = Schemas["CategoryOut"];
 export type CategoryIn = Schemas["CategoryIn"];
 export type Rule = Schemas["RuleOut"];
@@ -70,6 +72,9 @@ export class Api extends ApiClient {
   logIn = (login: string, password: string) => this.request<Me>("POST", "/auth/login", { login, password });
   logOut = () => this.request<void>("POST", "/auth/logout");
   me = () => this.request<Me>("GET", "/auth/me");
+  readInvitation = (token: string) => this.request<InvitationOut>("POST", "/invitations/lookup", { token });
+  acceptInvitation = (token: string, password: string) =>
+    this.request<Me>("POST", "/invitations/accept", { token, password });
   updateMe = (body: MeUpdate) => this.request<Me>("PATCH", "/auth/me", body);
   testNotification = () => this.request<Schemas["TestSent"]>("POST", "/auth/me/test-notification");
   sessions = () => this.request<SessionOut[]>("GET", "/auth/sessions");
@@ -90,6 +95,8 @@ export class Api extends ApiClient {
   people = () => this.request<Person[]>("GET", "/people");
   createPerson = (body: PersonIn) => this.request<Person>("POST", "/people", body);
   updatePerson = (id: number, body: PersonUpdate) => this.request<Person>("PUT", `/people/${id}`, body);
+  invite = (id: number) => this.request<InvitationLink>("POST", `/people/${id}/invitation`);
+  uninvite = (id: number) => this.request<void>("DELETE", `/people/${id}/invitation`);
   categories = () => this.request<Category[]>("GET", "/categories");
   createCategory = (body: CategoryIn) => this.request<Category>("POST", "/categories", body);
   updateCategory = (id: number, body: CategoryIn) => this.request<Category>("PUT", `/categories/${id}`, body);

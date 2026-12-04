@@ -78,8 +78,8 @@ export const ADMIN: Me = {
 export const MEMBER: Me = { ...ADMIN, id: 2, name: "Tiago", login: "tiago", role: "member", household_id: OWNERS.id, household_name: OWNERS.name };
 
 export const PEOPLE: Person[] = [
-  { id: 1, name: "Lúcia", login: "lucia", role: "admin", language: null, household_id: LUCIA.id, active: true, email: null, phone: null },
-  { id: 2, name: "Tiago", login: "tiago", role: "member", language: "en", household_id: OWNERS.id, active: true, email: null, phone: null },
+  { id: 1, name: "Lúcia", login: "lucia", role: "admin", language: null, household_id: LUCIA.id, active: true, email: null, phone: null, has_password: true, invited_until: null },
+  { id: 2, name: "Tiago", login: "tiago", role: "member", language: "en", household_id: OWNERS.id, active: true, email: null, phone: null, has_password: true, invited_until: null },
 ];
 
 export const RULES: Rule[] = [

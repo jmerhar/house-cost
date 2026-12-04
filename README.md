@@ -29,6 +29,8 @@ everyone can see what they have paid, what they owe and to whom.
 - **Notifications by email and Signal**, each person giving an address or a phone number and
   choosing which: a bill another household adds, a unit price that changed, a contract ending or
   a lock-in expiring in 30 and 7 days, and a regular bill that has not arrived.
+- **Invitation links**: an administrator adds someone and sends them a one-time link to choose
+  their own password, or a link to choose a new one when they have forgotten it.
 - **Passkeys**: log in with a fingerprint, face or screen lock instead of a password.
 - **Claude, optionally**: with an Anthropic API key, Claude reads the bills whose layout the app
   does not know, proposes a contract's dates and notice for its service, and answers questions
@@ -52,7 +54,8 @@ docker compose up -d
 
 Open the app and the first person to arrive sets it up: their household and an administrator
 login. Do that before anyone else can reach it. The administrator then adds the other
-households, the people who log in, and the categories with their split rules.
+households, the people who log in (each with a first password, or with an invitation link to
+choose their own), and the categories with their split rules.
 
 ## Configuration
 

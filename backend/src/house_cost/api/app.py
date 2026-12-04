@@ -19,6 +19,7 @@ from .routers import (
     bills,
     categories,
     documents,
+    invitations,
     overview,
     passkeys,
     people,
@@ -33,9 +34,10 @@ logger = logging.getLogger(__name__)
 
 API_PREFIX = "/api"
 
-#: Routers open without a session (beside the health check): first-run setup, and logging in.
-#: Their routes that act on an account ask for the session themselves.
-PUBLIC_ROUTERS = (setup, account, passkeys)
+#: Routers open without a session (beside the health check): first-run setup, logging in, and
+#: following an invitation link. Their routes that act on an account ask for the session
+#: themselves.
+PUBLIC_ROUTERS = (setup, account, passkeys, invitations)
 #: Every other router, mounted so that each of its routes needs a session.
 PROTECTED_ROUTERS = (
     people,

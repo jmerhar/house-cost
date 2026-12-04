@@ -13,7 +13,8 @@ backend/src/house_cost/
   config.py        settings from the environment, on jigkit's AppSettings (X or X_FILE, never both)
   db.py            jigkit's engine, session factory and session_scope for these settings
   models/          on jigkit's Base, UtcDateTime and TimestampMixin; people.py (households,
-                   people, sessions, passkeys on jigkit's PasskeyMixin), ledger.py (categories, rules, bills, lines, shares,
+                   people, sessions, invitations, passkeys on jigkit's PasskeyMixin),
+                   ledger.py (categories, rules, bills, lines, shares,
                    settlements, attachments), admin.py (audit log, settings, reconciliation),
                    papers.py (suppliers, services, library documents)
   money.py         allocate(): whole cents split by largest remainder, adding up exactly
@@ -21,7 +22,8 @@ backend/src/house_cost/
   bills.py         set_lines (splitting a bill's lines, keeping unchanged ones), locked periods
   balances.py      each household's balance, and settle(): the transfers that clear them
   reconciliation.py  a period's bills split again by reconciled shares
-  auth.py          argon2 passwords, server-side sessions, the login throttle, the write header
+  auth.py          argon2 passwords, server-side sessions, invitation links, the login throttle,
+                   the write header
   audit.py         record() for the audit log; the app's settings and their defaults
   notify/          Notifier: the channels the deployment configures (NOTIFY_EMAIL_URL,
                    NOTIFY_SIGNAL_URL) made into each person's Apprise URLs, and send_to;
@@ -110,6 +112,13 @@ TODO/              planned work not started, one file per item; delete a file wh
   directory against samples/expected.json, locally only.
 - **What a bill's QR code states wins over the page.** The pipeline records where each value came
   from, and the interface says so; a page total that disagrees is flagged, not trusted.
+- **An invitation link's token never appears in a request's path.** The link carries it in the
+  fragment (`/welcome#<token>`), which the browser does not send, and the welcome page sends it in
+  the body of `POST /api/invitations/lookup` and `/accept`, so access logs never record it. The
+  `invitation` table keeps only its hash (jigkit's `InvitationStore`); a person has at most one
+  live link, spent by a single `DELETE` so that two racing requests cannot both use it, and
+  setting a password any other way cancels it.
+  A person invited has an empty `password_hash`, which matches no password, until they follow it.
 - **First-run setup is open to whoever arrives first** while no person exists, and closed for good
   after; a new deployment stays unreachable from outside until it is set up.
 - **The interface's types come from the API's schema.** Changing a response model means running

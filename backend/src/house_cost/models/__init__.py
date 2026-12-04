@@ -24,7 +24,7 @@ from .ledger import (
     SplitRuleShare,
 )
 from .papers import Document, Service, Supplier
-from .people import Household, Passkey, Person, Role, Session
+from .people import Household, Invitation, Passkey, Person, Role, Session
 
 __all__ = [
     "WHOLE",
@@ -41,6 +41,7 @@ __all__ = [
     "Document",
     "Household",
     "Passkey",
+    "Invitation",
     "Person",
     "Reconciliation",
     "ReconciliationShare",

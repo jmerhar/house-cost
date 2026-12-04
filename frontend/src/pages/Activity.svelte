@@ -50,6 +50,9 @@
     attach: m.action_attach,
     detach: m.action_detach,
     close: m.action_close,
+    invite: m.action_invite,
+    uninvite: m.action_uninvite,
+    set_password: m.action_set_password,
   };
   const ENTITIES: Record<string, () => string> = {
     bill: m.entity_bill,

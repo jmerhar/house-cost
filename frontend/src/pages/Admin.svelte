@@ -2,6 +2,9 @@
   import { namePage } from "../lib/page";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import CircleOff from "@lucide/svelte/icons/circle-off";
+  import Copy from "@lucide/svelte/icons/copy";
+  import KeyRound from "@lucide/svelte/icons/key-round";
+  import Link from "@lucide/svelte/icons/link";
   import Pencil from "@lucide/svelte/icons/pencil";
   import Percent from "@lucide/svelte/icons/percent";
   import Plus from "@lucide/svelte/icons/plus";
@@ -11,7 +14,7 @@
   import type { Category, Household, Person, Rule } from "../lib/api";
   import { useApp } from "../lib/context";
   import { errorMessage } from "../lib/errors";
-  import { day, parsePercent, percent, today } from "../lib/format";
+  import { day, moment, parsePercent, percent, today } from "../lib/format";
   import { LANGUAGE_NAMES } from "../lib/language";
   import { m } from "../paraglide/messages.js";
   import { locales, type Locale } from "../paraglide/runtime.js";
@@ -129,12 +132,44 @@
       email: form.email,
       phone: form.phone,
     };
-    const ok = await attempt(() =>
-      form.id === null
-        ? app.api.createPerson({ ...fields, password: form.password })
-        : app.api.updatePerson(form.id, { ...fields, active: form.active, password: form.password || null }),
-    );
+    const ok = await attempt(async () => {
+      if (form.id !== null) {
+        await app.api.updatePerson(form.id, { ...fields, active: form.active, password: form.password || null });
+        return;
+      }
+      const made = await app.api.createPerson({ ...fields, password: form.password || null });
+      if (!form.password) await makeLink(made);
+    });
     if (ok) personForm = null;
+  }
+
+  /** The link just made, for the admin to send: whom it is for, its address, when it runs out. */
+  let link = $state<{ id: number; name: string; url: string; expires: string; reset: boolean } | null>(null);
+  let copied = $state(false);
+
+  /**
+   * The address a link's token opens. The token travels in the fragment, which the browser never
+   * sends with the page; the welcome page then sends it in a request body, never a path, so no
+   * access log records it.
+   */
+  const linkFor = (token: string) => `${location.origin}/welcome#${encodeURIComponent(token)}`;
+
+  async function makeLink(person: Person): Promise<void> {
+    const made = await app.api.invite(person.id);
+    link = { id: person.id, name: person.name, url: linkFor(made.token), expires: made.expires_at, reset: person.has_password === true };
+    copied = false;
+  }
+  function sendLink(person: Person): void {
+    attempt(() => makeLink(person));
+  }
+  function cancelLink(person: Person): void {
+    if (link?.id === person.id) link = null;
+    attempt(() => app.api.uninvite(person.id));
+  }
+  async function copyLink(): Promise<void> {
+    if (!link) return;
+    await navigator.clipboard?.writeText(link.url);
+    copied = true;
   }
 
   // --- Categories and rules ---
@@ -259,10 +294,22 @@
           <strong>{person.name}</strong>
           <small>
             {person.login} · {app.household(person.household_id)} · {person.role === "admin" ? m.role_admin() : m.role_member()}
-            {#if !person.active}· {m.person_cannot_log_in()}{/if}
+            {#if !person.active}· {m.person_cannot_log_in()}
+            {:else if person.invited_until}· {m.link_valid_until({ date: moment(person.invited_until) })}
+            {:else if person.has_password === false}· {m.person_no_password()}{/if}
           </small>
         </span>
-        <button type="button" class="link" onclick={() => editPerson(person)}><Pencil />{m.edit()}</button>
+        <span class="row-actions">
+          <button type="button" class="link" onclick={() => editPerson(person)}><Pencil />{m.edit()}</button>
+          {#if person.active}
+            <button type="button" class="link" onclick={() => sendLink(person)}>
+              {#if person.has_password}<KeyRound />{m.reset_link()}{:else}<Link />{m.invitation_link()}{/if}
+            </button>
+          {/if}
+          {#if person.invited_until}
+            <button type="button" class="link danger" onclick={() => cancelLink(person)}><CircleOff />{m.cancel_link()}</button>
+          {/if}
+        </span>
       </li>
     {/each}
   </ul>
@@ -292,8 +339,8 @@
           </select>
         </label>
         <label>
-          {personForm.id === null ? m.field_password() : m.field_reset_password()}
-          <input type="password" bind:value={personForm.password} minlength="10" required={personForm.id === null} autocomplete="new-password" />
+          {personForm.id === null ? m.field_first_password() : m.field_reset_password()}
+          <input type="password" bind:value={personForm.password} minlength="10" autocomplete="new-password" />
         </label>
         {#if channels.includes("email")}
           <label>{m.field_email()}<input type="email" bind:value={personForm.email} maxlength="254" autocomplete="off" /></label>
@@ -312,6 +359,17 @@
     </form>
   {:else}
     <button type="button" class="secondary" onclick={newPerson}><Plus />{m.person_add()}</button>
+  {/if}
+  {#if link}
+    {@const title = link.reset ? m.reset_link_for({ name: link.name }) : m.invitation_link_for({ name: link.name })}
+    <div class="card link-panel" role="region" aria-label={title}>
+      <strong>{title}</strong>
+      <form class="inline" onsubmit={(event) => event.preventDefault()}>
+        <input readonly value={link.url} aria-label={title} onfocus={(event) => event.currentTarget.select()} />
+        <button type="button" onclick={copyLink}><Copy />{copied ? m.copied() : m.copy()}</button>
+      </form>
+      <small class="muted">{m.link_expires({ date: moment(link.expires) })}</small>
+    </div>
   {/if}
 </section>
 

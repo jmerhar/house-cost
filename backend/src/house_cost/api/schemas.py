@@ -79,6 +79,10 @@ class PersonDetail(PersonOut):
 
     email: str | None = None
     phone: str | None = None
+    #: Whether they have chosen a password, and when their invitation or reset link runs out
+    #: while one is live; only an admin sees these, None for anyone else.
+    has_password: bool | None = None
+    invited_until: datetime | None = None
 
 
 class PersonIn(BaseModel):
@@ -87,7 +91,8 @@ class PersonIn(BaseModel):
     role: Literal["admin", "member"] = "member"
     language: Language | None = None
     household_id: int
-    password: Password
+    #: A first password; None leaves the login without one until an invitation link sets it.
+    password: Password | None = None
     email: Email = ""
     phone: Phone = ""
 
@@ -172,6 +177,35 @@ class SetupIn(BaseModel):
 class LoginIn(BaseModel):
     login: Login
     password: str = Field(max_length=500)
+
+
+class InvitationLink(BaseModel):
+    """A new invitation or reset link's token, for the interface to build the link from."""
+
+    token: str
+    expires_at: datetime
+
+
+class InvitationOut(BaseModel):
+    """Whom a link is for, as its page greets them."""
+
+    name: str
+    login: str
+    #: Whether it replaces a password they already have, rather than setting their first.
+    reset: bool
+
+
+#: A link's token, carried in the body rather than the path so access logs never hold it.
+Token = Annotated[str, StringConstraints(min_length=1, max_length=100)]
+
+
+class InvitationLookup(BaseModel):
+    token: Token
+
+
+class InvitationAccept(BaseModel):
+    token: Token
+    password: Password
 
 
 # --- Categories and rules -----------------------------------------------------------------------

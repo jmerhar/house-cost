@@ -1,8 +1,9 @@
-"""Passwords, sessions and the login throttle, on jigkit.auth.
+"""Passwords, sessions, invitations and the login throttle, on jigkit.auth.
 
 jigkit hashes passwords (Argon2id, at least ten characters), keeps sessions as hashed tokens with
-a sliding expiry, and throttles failed logins per address. What is house-cost's own: sessions
-belong to people, and a deactivated person's sessions count as ended.
+a sliding expiry, keeps invitation links as hashed one-time tokens, and throttles failed logins
+per address. What is house-cost's own: sessions and invitations belong to people, and a
+deactivated person's sessions count as ended.
 """
 
 from datetime import datetime, timedelta
@@ -14,12 +15,14 @@ from jigkit.auth import (
     hash_password,
     verify_password,
 )
+from jigkit.auth.invitations import InvitationStore
 from jigkit.auth.sessions import SessionStore
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .models import Person, Session
+from .models import Invitation, Person, Session
 
 __all__ = [
+    "INVITATIONS",
     "MIN_PASSWORD_LENGTH",
     "SESSION_LIFETIME",
     "WRITE_HEADER_VALUE",
@@ -49,6 +52,9 @@ WRITE_HEADER_VALUE = "house-cost"
 SESSIONS = SessionStore(
     Session, owner="person_id", lifetime=SESSION_LIFETIME, refresh=SESSION_REFRESH
 )
+
+#: Issues and redeems the links people choose their own password from.
+INVITATIONS = InvitationStore(Invitation, owner="person_id")
 
 
 async def open_session(db: AsyncSession, person: Person, user_agent: str) -> str:

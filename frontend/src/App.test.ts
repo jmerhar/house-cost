@@ -153,6 +153,57 @@ describe("App", () => {
     await waitFor(() => expect(reload).toHaveBeenCalledOnce());
   });
 
+  it("lets someone invited choose a password, logs them in, and drops the link from the address", async () => {
+    navigate("/welcome#abc-123", { replace: true });
+    const entries = history.length;
+    const { api, calls } = fakeApi({
+      ...LOGGED_IN,
+      "POST /invitations/lookup": { name: "Marta", login: "marta", reset: false },
+      "POST /invitations/accept": { ...MEMBER, name: "Marta", login: "marta" },
+    });
+    render(App, { api });
+
+    expect(await screen.findByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(screen.getByText("Choose a password for your account, Marta.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).toHaveValue("marta");
+    await fireEvent.input(screen.getByLabelText(/^Password\s*At least/), { target: { value: "correct horse battery" } });
+    await fireEvent.input(screen.getByLabelText("Repeat password"), { target: { value: "correct horse battery" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Save and log in" }));
+
+    expect(await screen.findByRole("heading", { name: "Balances" })).toBeInTheDocument();
+    expect(calls.filter((c) => c.path.startsWith("/invitations/")).map((c) => [c.path, c.body])).toEqual([
+      ["/invitations/lookup", { token: "abc-123" }],
+      ["/invitations/accept", { token: "abc-123", password: "correct horse battery" }],
+    ]);
+    // Replaced rather than added to, so going back cannot reopen the spent link.
+    expect(location.pathname + location.hash).toBe("/");
+    expect(history.length).toBe(entries);
+  });
+
+  it("greets a reset link as a new password for an existing account", async () => {
+    navigate("/welcome#reset-1", { replace: true });
+    const { api } = fakeApi({ "GET /setup": { required: false }, "POST /invitations/lookup": { name: "Tiago", login: "tiago", reset: true } });
+    render(App, { api });
+
+    expect(await screen.findByRole("heading", { name: "Choose a new password" })).toBeInTheDocument();
+    expect(screen.getByText(/new password for your account, Tiago/)).toBeInTheDocument();
+  });
+
+  it.each([["/welcome#spent"], ["/welcome"]])("says a link at %s no longer works, and leads to the login", async (path) => {
+    navigate(path, { replace: true });
+    const { api } = fakeApi({
+      "GET /setup": { required: false },
+      "POST /invitations/lookup": refuse(404, "invitation_not_found"),
+      "GET /auth/me": refuse(401, "not_authenticated"),
+    });
+    render(App, { api });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("This link no longer works");
+    await fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    expect(await screen.findByRole("heading", { name: "Log in" })).toBeInTheDocument();
+    expect(location.pathname + location.hash).toBe("/");
+  });
+
   it("says so when the server cannot be reached", async () => {
     const { api } = fakeApi({ "GET /setup": () => Promise.reject(new TypeError("Failed to fetch")) });
     render(App, { api });

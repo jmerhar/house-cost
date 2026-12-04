@@ -21,6 +21,8 @@ PUBLIC = {
     ("POST", "/api/auth/logout"),
     ("POST", "/api/auth/passkey-login/options"),
     ("POST", "/api/auth/passkey-login"),
+    ("POST", "/api/invitations/lookup"),
+    ("POST", "/api/invitations/accept"),
 }
 
 

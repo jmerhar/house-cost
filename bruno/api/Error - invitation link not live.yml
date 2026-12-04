@@ -1,0 +1,30 @@
+info:
+  name: Error - invitation link not live
+  type: http
+  seq: 33
+
+http:
+  method: POST
+  url: "{{base_url}}/api/invitations/lookup"
+  headers:
+    - name: X-Requested-With
+      value: house-cost
+  body:
+    type: json
+    data: |-
+      {"token": "not-a-live-token"}
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.detail
+      operator: eq
+      value: "invitation_not_found"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0

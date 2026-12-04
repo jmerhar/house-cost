@@ -1,9 +1,10 @@
-"""Households, the people who log in, their sessions and their passkeys."""
+"""Households, the people who log in, their sessions, invitations and passkeys."""
 
 from __future__ import annotations
 
 from enum import StrEnum
 
+from jigkit.auth.invitations import InvitationMixin
 from jigkit.auth.passkeys import PasskeyMixin
 from jigkit.auth.sessions import SessionMixin
 from jigkit.models import Base, TimestampMixin
@@ -67,6 +68,11 @@ class Person(TimestampMixin, Base):
         return self.active and self.notify_on.get(event, True)
 
     @property
+    def has_password(self) -> bool:
+        """Whether they have chosen a password; someone invited has none until they do."""
+        return bool(self.password_hash)
+
+    @property
     def is_admin(self) -> bool:
         """Whether this person may change households, people, categories and rules."""
         return self.role == Role.ADMIN
@@ -80,6 +86,14 @@ class Session(SessionMixin, Base):
     person_id: Mapped[int] = mapped_column(ForeignKey("person.id", ondelete="CASCADE"))
 
     person: Mapped[Person] = relationship(lazy="joined")
+
+
+class Invitation(InvitationMixin, Base):
+    """A one-time link for a person to choose their own password: their first, or a reset."""
+
+    __tablename__ = "invitation"
+
+    person_id: Mapped[int] = mapped_column(ForeignKey("person.id", ondelete="CASCADE"), index=True)
 
 
 class Passkey(PasskeyMixin, Base):

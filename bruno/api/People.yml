@@ -15,6 +15,9 @@ runtime:
     - expression: res.body[0].login
       operator: eq
       value: "lucia"
+    - expression: res.body[0].has_password
+      operator: eq
+      value: "true"
 
 settings:
   encodeUrl: true

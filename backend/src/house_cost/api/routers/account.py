@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from ...audit import record
 from ...auth import (
+    INVITATIONS,
     burn_password_check,
     end_sessions,
     find_session,
@@ -89,7 +90,8 @@ async def me(person: PersonDep, db: DbDep, services: ServicesDep) -> Me:
 async def update_me(body: MeUpdate, session: SessionDep, db: DbDep, services: ServicesDep) -> Me:
     """Change one's own name, language or password.
 
-    A new password needs the current one, and ends every other session of this person.
+    A new password needs the current one, ends every other session of this person and cancels
+    any pending reset link.
     """
     person = session.person
     before = PersonOut.model_validate(person)
@@ -105,6 +107,7 @@ async def update_me(body: MeUpdate, session: SessionDep, db: DbDep, services: Se
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "wrong_password")
         person.password_hash = hash_password(body.new_password)
         await end_sessions(db, person.id, keep=session.id)
+        await INVITATIONS.revoke(db, person.id)
     record(
         db,
         person,
