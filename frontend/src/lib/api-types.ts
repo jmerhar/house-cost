@@ -1324,14 +1324,20 @@ export interface components {
         };
         /** Body_read_bill_api_bills_read_post */
         Body_read_bill_api_bills_read_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_api_attachments_post */
         Body_upload_api_attachments_post: {
             /** Bill Id */
             bill_id?: number | null;
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /** Settlement Id */
             settlement_id?: number | null;
@@ -1340,7 +1346,10 @@ export interface components {
         Body_upload_api_documents_post: {
             /** Dated */
             dated?: string | null;
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
             /**
              * Kind
