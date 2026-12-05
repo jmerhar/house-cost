@@ -58,7 +58,12 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 asyncio_default_test_loop_scope = "function"
 testpaths = ["tests"]
-filterwarnings = ["error"]
+# Every warning fails a test, except one that FastAPI's own import raises: its telemetry module
+# imports opentelemetry._logs, which opentelemetry 1.46 deprecates. Not something this code can fix.
+filterwarnings = [
+  "error",
+  "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
 
 [tool.coverage.run]
 # The package only: migrations and the module entrypoint carry no testable logic.
