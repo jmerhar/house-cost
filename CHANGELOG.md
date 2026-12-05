@@ -8,8 +8,8 @@ what under **Upgrading**. Before 1.0, a minor release may.
 
 ### Fixed
 
-- An invitation link's field fills its row, with the Copy button at its end, so the whole address
-  shows as far as the width allows, not only its first few characters.
+- An invitation link's field fills its row, with the Copy button at its end, so more of the
+  address shows than its first few characters.
 
 ## 1.4.0 — 2026-12-04
 
