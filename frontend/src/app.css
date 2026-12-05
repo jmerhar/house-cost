@@ -119,6 +119,14 @@ form.inline {
   display: flex;
   gap: 0.5rem;
 }
+/* An invitation link fills the row, with its Copy button at the end. */
+.link-panel form.inline input {
+  flex: 1;
+  min-width: 0;
+}
+.link-panel form.inline button {
+  flex: none;
+}
 .actions {
   margin-top: 0.25rem;
 }

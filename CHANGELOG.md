@@ -4,6 +4,13 @@ Every release of House costs, newest first. The image is `ghcr.io/jmerhar/house-
 follow semantic versioning: a major release needs something done by whoever runs it, and says
 what under **Upgrading**. Before 1.0, a minor release may.
 
+## Unreleased
+
+### Fixed
+
+- An invitation link's field fills its row, with the Copy button at its end, so the whole address
+  shows as far as the width allows, not only its first few characters.
+
 ## 1.4.0 — 2026-12-04
 
 ### Added
