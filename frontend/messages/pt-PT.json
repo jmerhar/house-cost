@@ -388,8 +388,10 @@
   "bank_account_saved": "Conta bancária guardada.",
   "bank_account_removed": "Conta bancária removida.",
   "bank_account_none": "Sem conta bancária",
-  "bank_account_pay_to": "Transferir para {iban} (titular: {holder})",
+  "bank_account_beneficiary": "Beneficiário",
+  "bank_account_amount": "Montante",
   "copy_iban_label": "Copiar o IBAN de {name}",
-  "copy_failed": "Não foi possível copiar. Selecione o IBAN e copie-o manualmente.",
+  "copy_amount_label": "Copiar o montante",
+  "copy_failed": "Não foi possível copiar. Selecione o texto e copie-o manualmente.",
   "confirm_remove_bank_account": "Remover a conta bancária de {name}?"
 }

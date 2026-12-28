@@ -64,16 +64,14 @@
   {:else}
     <ul class="list">
       {#each balances.transfers as transfer (transfer.from_id + "-" + transfer.to_id)}
+        {@const payee = app.households.find((h) => h.id === transfer.to_id)}
         <li>
           <span class="what">
-            <span>
-              {m.transfer_line({
-                from: app.household(transfer.from_id),
-                to: app.household(transfer.to_id),
-                amount: euros(transfer.amount_cents),
-              })}
-            </span>
-            <BankAccount household={app.households.find((h) => h.id === transfer.to_id)} />
+            {m.transfer_line({
+              from: app.household(transfer.from_id),
+              to: app.household(transfer.to_id),
+              amount: euros(transfer.amount_cents),
+            })}
           </span>
           <a
             class="button secondary"
@@ -81,6 +79,9 @@
           >
             <Check />{m.record_transfer()}
           </a>
+          {#if payee?.iban}
+            <div class="row-detail"><BankAccount household={payee} amountCents={transfer.amount_cents} /></div>
+          {/if}
         </li>
       {/each}
     </ul>
