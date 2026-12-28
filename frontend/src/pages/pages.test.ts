@@ -703,7 +703,12 @@ describe("Admin", () => {
     expect(panel).toHaveTextContent("until 11 Dec 2026");
     await fireEvent.click(within(panel).getByRole("button", { name: "Copy" }));
     expect(writeText).toHaveBeenCalledWith(url);
-    expect(within(panel).getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(await within(panel).findByRole("button", { name: "Copied" })).toBeInTheDocument();
+
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    await fireEvent.click(within(panel).getByRole("button", { name: "Copied" }));
+    expect(await within(panel).findByRole("status")).toHaveTextContent("Could not copy.");
+    expect(within(panel).getByRole("button", { name: "Copy" })).toBeInTheDocument();
   });
 
   it("makes a reset link for someone with a password, and cancels a pending one", async () => {

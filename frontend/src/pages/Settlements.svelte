@@ -144,7 +144,7 @@
           {/each}
         </select>
       </label>
-      {#if payee?.iban}<div class="wide"><BankAccount household={payee} /></div>{/if}
+      {#if payee?.iban}<div class="wide"><BankAccount household={payee} amountCents={parseAmount(amount)} /></div>{/if}
       <label class="wide">{m.field_notes()}<input bind:value={note} maxlength="2000" /></label>
     </div>
     {#if error}<p role="alert">{error}</p>{/if}

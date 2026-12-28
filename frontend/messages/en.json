@@ -388,8 +388,10 @@
   "bank_account_saved": "Bank account saved.",
   "bank_account_removed": "Bank account removed.",
   "bank_account_none": "No bank account",
-  "bank_account_pay_to": "Pay to {iban}, {holder}",
+  "bank_account_beneficiary": "Beneficiary",
+  "bank_account_amount": "Amount",
   "copy_iban_label": "Copy {name}'s IBAN",
-  "copy_failed": "Could not copy. Select the IBAN and copy it yourself.",
+  "copy_amount_label": "Copy the amount",
+  "copy_failed": "Could not copy. Select the text and copy it yourself.",
   "confirm_remove_bank_account": "Remove {name}'s bank account?"
 }

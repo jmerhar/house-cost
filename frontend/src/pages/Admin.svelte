@@ -2,6 +2,7 @@
   import { namePage } from "../lib/page";
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import CircleOff from "@lucide/svelte/icons/circle-off";
+  import Check from "@lucide/svelte/icons/check";
   import Copy from "@lucide/svelte/icons/copy";
   import KeyRound from "@lucide/svelte/icons/key-round";
   import Landmark from "@lucide/svelte/icons/landmark";
@@ -11,6 +12,7 @@
   import Plus from "@lucide/svelte/icons/plus";
   import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
   import Trash2 from "@lucide/svelte/icons/trash-2";
+  import { CopyButton } from "@jmerhar/jigkit/clipboard/svelte";
   import { onMount } from "svelte";
   import type { Category, Household, Person, Rule } from "../lib/api";
   import BankAccountForm from "../lib/BankAccountForm.svelte";
@@ -149,7 +151,6 @@
 
   /** The link just made, for the admin to send: whom it is for, its address, when it runs out. */
   let link = $state<{ id: number; name: string; url: string; expires: string; reset: boolean } | null>(null);
-  let copied = $state(false);
 
   /**
    * The address a link's token opens. The token travels in the fragment, which the browser never
@@ -161,7 +162,6 @@
   async function makeLink(person: Person): Promise<void> {
     const made = await app.api.invite(person.id);
     link = { id: person.id, name: person.name, url: linkFor(made.token), expires: made.expires_at, reset: person.has_password === true };
-    copied = false;
   }
   function sendLink(person: Person): void {
     attempt(() => makeLink(person));
@@ -169,11 +169,6 @@
   function cancelLink(person: Person): void {
     if (link?.id === person.id) link = null;
     attempt(() => app.api.uninvite(person.id));
-  }
-  async function copyLink(): Promise<void> {
-    if (!link) return;
-    await navigator.clipboard?.writeText(link.url);
-    copied = true;
   }
 
   // --- Categories and rules ---
@@ -384,7 +379,7 @@
       <strong>{title}</strong>
       <form class="inline" onsubmit={(event) => event.preventDefault()}>
         <input readonly value={link.url} aria-label={title} onfocus={(event) => event.currentTarget.select()} />
-        <button type="button" onclick={copyLink}><Copy />{copied ? m.copied() : m.copy()}</button>
+        <CopyButton text={link.url} labels={{ copy: m.copy(), copied: m.copied(), failed: m.copy_failed() }} icon={Copy} copiedIcon={Check} />
       </form>
       <small class="muted">{m.link_expires({ date: moment(link.expires) })}</small>
     </div>

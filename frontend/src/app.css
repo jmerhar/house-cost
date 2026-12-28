@@ -120,12 +120,97 @@ form.inline {
   gap: 0.5rem;
 }
 /* An invitation link fills the row, with its Copy button at the end. */
+.link-panel form.inline {
+  flex-wrap: wrap;
+}
 .link-panel form.inline input {
   flex: 1;
   min-width: 0;
 }
 .link-panel form.inline button {
   flex: none;
+}
+.link-panel .copy-status {
+  flex-basis: 100%;
+}
+
+/* Where a household is paid, as a transfer slip: each label beside its value, or above it on a
+   phone, with the IBAN in a monospaced face and a copy button at the end of each value. */
+.slip {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.75rem;
+  max-width: 30rem;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--control-radius);
+  background: var(--accent-soft);
+}
+.slip dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.slip dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  margin: 0;
+}
+.slip dd > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.slip .iban {
+  font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  /* Where it cannot fit one line, two even halves rather than a lone last group. */
+  text-wrap: balance;
+}
+.slip .copy-status {
+  flex-basis: 100%;
+}
+@media (max-width: 30rem) {
+  .slip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .slip dt {
+    margin-top: 0.35rem;
+  }
+  /* Small enough for a Portuguese IBAN's 31 characters to fit one line on a phone. */
+  .slip .iban {
+    font-size: 0.9375rem;
+    letter-spacing: 0;
+  }
+}
+
+/* A row's detail on a line of its own under its title and actions, such as where to pay. */
+.list > li > .row-detail {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+/* A button that is only an icon, such as a copy button beside a value. */
+button.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+button.icon-button:hover {
+  background: var(--surface);
+}
+button.icon-button[data-copied] {
+  color: var(--positive);
 }
 .actions {
   margin-top: 0.25rem;

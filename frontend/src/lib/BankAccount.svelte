@@ -1,58 +1,51 @@
 <script lang="ts">
-  // Where a household is paid, with a button to copy its IBAN; nothing when it has given none.
+  // Where a household is paid, as a bank's transfer form asks for it: the beneficiary, the IBAN
+  // and, when there is one, the amount, each that is typed into a bank app with a button to copy
+  // it. Nothing when the household has given no account.
+  import Check from "@lucide/svelte/icons/check";
   import Copy from "@lucide/svelte/icons/copy";
+  import { CopyButton } from "@jmerhar/jigkit/clipboard/svelte";
   import type { Household } from "./api";
-  import { iban } from "./format";
+  import { amountInput, euros, iban } from "./format";
   import { m } from "../paraglide/messages.js";
 
-  let { household }: { household: Household | undefined } = $props();
-  /** The IBAN last copied, so "Copied" is shown only while the one on screen is that one. */
-  let copiedIban = $state("");
-  let failed = $state(false);
-  const copied = $derived(Boolean(household?.iban) && copiedIban === household?.iban);
-
-  /** Copy the IBAN without spaces, the form every bank's field accepts. */
-  async function copy(): Promise<void> {
-    if (!household) return;
-    const value = household.iban;
-    failed = false;
-    try {
-      // Browsers offer the clipboard only on secure pages, and may refuse it: either way this
-      // throws, and the person is told to copy it themselves.
-      await navigator.clipboard.writeText(value);
-      copiedIban = value;
-    } catch {
-      copiedIban = "";
-      failed = true;
-    }
-  }
+  let { household, amountCents = null }: { household: Household | undefined; amountCents?: number | null } = $props();
+  const labels = { copy: m.copy(), copied: m.copied(), failed: m.copy_failed() };
 </script>
 
 {#if household?.iban}
-  <span class="bank-account">
-    <small>{m.bank_account_pay_to({ iban: iban(household.iban), holder: household.account_holder })}</small>
-    <button
-      type="button"
-      class="link"
-      aria-label={copied ? m.copied() : m.copy_iban_label({ name: household.name })}
-      onclick={copy}
-    >
-      <Copy />{copied ? m.copied() : m.copy()}
-    </button>
-    <small role="status">{failed ? m.copy_failed() : ""}</small>
-  </span>
+  <dl class="slip">
+    <dt>{m.bank_account_beneficiary()}</dt>
+    <dd>{household.account_holder}</dd>
+    <dt>{m.field_iban()}</dt>
+    <dd>
+      <span class="iban">{iban(household.iban)}</span>
+      <!-- Copied without spaces, the form every bank's field accepts. -->
+      <CopyButton
+        text={household.iban}
+        {labels}
+        label={m.copy_iban_label({ name: household.name })}
+        iconOnly
+        icon={Copy}
+        copiedIcon={Check}
+        class="icon-button"
+      />
+    </dd>
+    {#if amountCents && amountCents > 0}
+      <dt>{m.bank_account_amount()}</dt>
+      <dd>
+        <span>{euros(amountCents)}</span>
+        <!-- Copied as an amount field is typed in the person's language: "455.46" or "455,46". -->
+        <CopyButton
+          text={amountInput(amountCents)}
+          {labels}
+          label={m.copy_amount_label()}
+          iconOnly
+          icon={Copy}
+          copiedIcon={Check}
+          class="icon-button"
+        />
+      </dd>
+    {/if}
+  </dl>
 {/if}
-
-<style>
-  .bank-account {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.75rem;
-    overflow-wrap: anywhere;
-  }
-
-  [role="status"]:empty {
-    display: none;
-  }
-</style>

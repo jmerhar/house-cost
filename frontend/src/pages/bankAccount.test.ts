@@ -28,8 +28,14 @@ function clipboard() {
   return writeText;
 }
 
+/** The slip that says where to pay: its labels and values, in order. */
+function slip(): string[] {
+  const list = document.querySelector("dl.slip");
+  return list ? [...list.children].map((child) => child.firstChild?.textContent?.trim() ?? "") : [];
+}
+
 describe("Where to pay", () => {
-  it("shows the account of the household being paid on a suggested payment, and copies its IBAN", async () => {
+  it("shows the beneficiary, IBAN and amount of a suggested payment, and copies the IBAN and amount", async () => {
     const writeText = clipboard();
     const { api } = fakeApi({
       "GET /balances": {
@@ -39,11 +45,15 @@ describe("Where to pay", () => {
     });
     renderPage(Balances, appFor(api));
 
-    expect(await screen.findByText("Pay to PT50 0002 0123 1234 5678 9015 4, Tiago Silva")).toBeInTheDocument();
+    await screen.findByText("Tiago Silva");
+    expect(slip()).toEqual(["Beneficiary", "Tiago Silva", "IBAN", "PT50 0002 0123 1234 5678 9015 4", "Amount", "€5.00"]);
     await fireEvent.click(screen.getByRole("button", { name: "Copy Tiago + Marta's IBAN" }));
+    expect(writeText).toHaveBeenLastCalledWith("PT50000201231234567890154");
+    expect(await screen.findByRole("button", { name: "Copied" })).toHaveAttribute("data-copied");
 
-    expect(writeText).toHaveBeenCalledWith("PT50000201231234567890154");
-    expect(await screen.findByText("Copied")).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole("button", { name: "Copy the amount" }));
+    expect(writeText).toHaveBeenLastCalledWith("5.00");
+    expect(await screen.findAllByRole("button", { name: "Copied" })).toHaveLength(2);
   });
 
   it("shows nothing for a household that has given no account", async () => {
@@ -56,19 +66,21 @@ describe("Where to pay", () => {
     renderPage(Balances, appFor(api));
 
     expect(await screen.findByText("Tiago + Marta should pay Lúcia €5.00")).toBeInTheDocument();
-    expect(screen.queryByText(/^Pay to/)).not.toBeInTheDocument();
+    expect(slip()).toEqual([]);
   });
 
-  it("shows the account of the household a transfer is recorded to", async () => {
+  it("shows the account of the household a transfer is recorded to, with the amount as typed", async () => {
     history.replaceState(null, "", `/settlements?from=${LUCIA.id}&to=${OWNERS.id}&amount=500`);
     const { api } = fakeApi({ "GET /settlements": [] });
     renderPage(Settlements, appFor(api));
 
     expect(await screen.findByLabelText("To")).toHaveValue(String(OWNERS.id));
-    expect(screen.getByText(/^Pay to PT50 0002/)).toBeInTheDocument();
+    expect(slip()).toEqual(["Beneficiary", "Tiago Silva", "IBAN", "PT50 0002 0123 1234 5678 9015 4", "Amount", "€5.00"]);
+    await fireEvent.input(screen.getByLabelText("Amount (€)"), { target: { value: "" } });
+    expect(slip()).toEqual(["Beneficiary", "Tiago Silva", "IBAN", "PT50 0002 0123 1234 5678 9015 4"]);
     await fireEvent.change(screen.getByLabelText("From"), { target: { value: String(OWNERS.id) } });
     await fireEvent.change(screen.getByLabelText("To"), { target: { value: String(LUCIA.id) } });
-    expect(screen.queryByText(/^Pay to/)).not.toBeInTheDocument();
+    expect(slip()).toEqual([]);
   });
 });
 
@@ -88,9 +100,9 @@ describe("Copying an IBAN", () => {
     await fireEvent.change(screen.getByLabelText("From"), { target: { value: String(OWNERS.id) } });
     await fireEvent.change(screen.getByLabelText("To"), { target: { value: String(LUCIA.id) } });
 
-    expect(screen.getByText(/^Pay to GB82/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Copy Lúcia's IBAN" })).toHaveTextContent("Copy");
-    expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+    expect(slip()).toContain("GB82 WEST 1234 5698 7654 32");
+    expect(screen.getByRole("button", { name: "Copy Lúcia's IBAN" })).not.toHaveAttribute("data-copied");
+    expect(screen.queryByRole("button", { name: "Copied" })).not.toBeInTheDocument();
     expect(writeText).toHaveBeenCalledOnce();
   });
 
@@ -109,8 +121,8 @@ describe("Copying an IBAN", () => {
 
     await fireEvent.click(await screen.findByRole("button", { name: "Copy Tiago + Marta's IBAN" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Could not copy.");
-    expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+    expect(await screen.findByText("Could not copy. Select the text and copy it yourself.")).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("button", { name: "Copied" })).not.toBeInTheDocument();
   });
 });
 
