@@ -22,6 +22,7 @@ const BY_CODE: Record<string, () => string> = {
   invalid_phone: m.error_invalid_phone,
   invalid_iban: m.error_invalid_iban,
   account_holder_missing: m.error_account_holder_missing,
+  invalid_account_holder: m.error_invalid_account_holder,
   not_your_household: m.error_not_your_household,
   claude_off: m.error_claude_off,
   claude_failed: m.error_claude_failed,

@@ -344,12 +344,21 @@ class TestBankAccount:
 
         assert recorder.sent == []
 
-    async def test_a_household_gone_by_the_time_of_sending_sends_nothing(
-        self, app, recorder
+    async def test_a_household_or_person_gone_by_the_time_of_sending_sends_nothing(
+        self, app, client, agreement, member, recorder, caplog
     ) -> None:
+        await _notify_me(client, "lucia@example.com")
+        tiago = next(p for p in await ok(client.get("/api/people")) if p["login"] == "tiago")
         services = app.state.services
-        await bank_account_changed(services.sessionmaker, services.notifier, 999, 999)
-        assert recorder.sent == []
+
+        await bank_account_changed(services.sessionmaker, services.notifier, 999, tiago["id"])
+        await bank_account_changed(services.sessionmaker, services.notifier, agreement.owners, 999)
+        await bank_account_changed(
+            services.sessionmaker, services.notifier, agreement.owners, tiago["id"]
+        )
+
+        assert len(recorder.sent) == 1
+        assert "failed" not in caplog.text
 
     async def test_a_broken_database_is_logged_not_raised(self, recorder, caplog) -> None:
         class Broken:

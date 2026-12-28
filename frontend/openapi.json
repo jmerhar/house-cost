@@ -250,7 +250,6 @@
           },
           "iban": {
             "maxLength": 50,
-            "pattern": "^[A-Za-z0-9\\s]*$",
             "title": "Iban",
             "type": "string"
           }

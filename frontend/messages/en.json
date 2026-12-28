@@ -313,6 +313,7 @@
   "error_invalid_phone": "That is not a phone number.",
   "error_invalid_iban": "That is not an IBAN. Check it for a mistyped character.",
   "error_account_holder_missing": "Give the name the account is held in.",
+  "error_invalid_account_holder": "The account holder's name has characters a name cannot have, such as a line break.",
   "error_not_your_household": "Only that household's members or an admin can change its bank account.",
   "deactivate": "Deactivate",
   "reactivate": "Reactivate",
@@ -378,7 +379,7 @@
   "action_set_password": "set the password for",
   "bank_account_title": "Bank account",
   "bank_account_own_title": "Your household's bank account",
-  "bank_account_intro": "Where the other households pay yours when they settle up. Everyone in the house can see it, and is told when it changes.",
+  "bank_account_intro": "Where the other households pay yours when they settle up. Everyone in the house can see it, and can be notified when it changes.",
   "field_iban": "IBAN",
   "field_account_holder": "Account holder",
   "field_account_holder_hint": "The name the account is in, as your bank shows it.",
@@ -389,5 +390,6 @@
   "bank_account_none": "No bank account",
   "bank_account_pay_to": "Pay to {iban}, {holder}",
   "copy_iban_label": "Copy {name}'s IBAN",
-  "confirm_remove_bank_account": "Remove {name}'s bank account? Everyone in the house is told."
+  "copy_failed": "Could not copy. Select the IBAN and copy it yourself.",
+  "confirm_remove_bank_account": "Remove {name}'s bank account?"
 }

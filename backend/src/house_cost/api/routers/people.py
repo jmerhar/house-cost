@@ -89,9 +89,9 @@ async def set_bank_account(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "not_your_household")
     try:
         iban = contacts.iban(body.iban)
+        holder = contacts.account_holder(body.account_holder) if iban else ""
     except contacts.InvalidContact as invalid:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, invalid.code) from None
-    holder = body.account_holder if iban else ""
     if iban and not holder:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "account_holder_missing")
     before = HouseholdOut.model_validate(household)

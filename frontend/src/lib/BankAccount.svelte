@@ -6,22 +6,40 @@
   import { m } from "../paraglide/messages.js";
 
   let { household }: { household: Household | undefined } = $props();
-  let copied = $state(false);
+  /** The IBAN last copied, so "Copied" is shown only while the one on screen is that one. */
+  let copiedIban = $state("");
+  let failed = $state(false);
+  const copied = $derived(Boolean(household?.iban) && copiedIban === household?.iban);
 
   /** Copy the IBAN without spaces, the form every bank's field accepts. */
   async function copy(): Promise<void> {
     if (!household) return;
-    await navigator.clipboard?.writeText(household.iban);
-    copied = true;
+    const value = household.iban;
+    failed = false;
+    try {
+      // Browsers offer the clipboard only on secure pages, and may refuse it: either way this
+      // throws, and the person is told to copy it themselves.
+      await navigator.clipboard.writeText(value);
+      copiedIban = value;
+    } catch {
+      copiedIban = "";
+      failed = true;
+    }
   }
 </script>
 
 {#if household?.iban}
   <span class="bank-account">
     <small>{m.bank_account_pay_to({ iban: iban(household.iban), holder: household.account_holder })}</small>
-    <button type="button" class="link" aria-label={m.copy_iban_label({ name: household.name })} onclick={copy}>
+    <button
+      type="button"
+      class="link"
+      aria-label={copied ? m.copied() : m.copy_iban_label({ name: household.name })}
+      onclick={copy}
+    >
       <Copy />{copied ? m.copied() : m.copy()}
     </button>
+    <small role="status">{failed ? m.copy_failed() : ""}</small>
   </span>
 {/if}
 
@@ -32,5 +50,9 @@
     align-items: center;
     gap: 0.25rem 0.75rem;
     overflow-wrap: anywhere;
+  }
+
+  [role="status"]:empty {
+    display: none;
   }
 </style>

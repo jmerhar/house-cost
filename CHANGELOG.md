@@ -14,6 +14,11 @@ what under **Upgrading**. Before 1.0, a minor release may.
   is checked as it is saved, and everyone else in the house is notified when one changes or is
   removed, unless they turn that notification off.
 
+### Changed
+
+- jigkit 0.25.1 (Python); the npm package stays at 0.21.0. Updated dependencies, among them
+  FastAPI 0.168, Apprise 2.4 and the Anthropic library 2.22.
+
 ## 1.4.1 — 2026-12-05
 
 ### Fixed

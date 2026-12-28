@@ -313,6 +313,7 @@
   "error_invalid_phone": "Esse número de telemóvel não é válido.",
   "error_invalid_iban": "Esse IBAN não é válido. Verifique se há algum carácter mal escrito.",
   "error_account_holder_missing": "Indique o nome do titular da conta.",
+  "error_invalid_account_holder": "O nome do titular contém caracteres que não são permitidos num nome, como uma quebra de linha.",
   "error_not_your_household": "Só os membros dessa família ou um administrador podem alterar a respetiva conta bancária.",
   "deactivate": "Desativar",
   "reactivate": "Reativar",
@@ -378,7 +379,7 @@
   "action_set_password": "definiu a palavra-passe de",
   "bank_account_title": "Conta bancária",
   "bank_account_own_title": "Conta bancária da sua família",
-  "bank_account_intro": "A conta para onde as outras famílias fazem as transferências quando acertam contas com a sua. Todos na casa a podem ver e são avisados quando é alterada.",
+  "bank_account_intro": "A conta para onde as outras famílias transferem o que devem à sua família quando acertam contas. Todos na casa podem vê-la e ser avisados quando é alterada.",
   "field_iban": "IBAN",
   "field_account_holder": "Titular da conta",
   "field_account_holder_hint": "O nome em que a conta está registada, tal como aparece no seu banco.",
@@ -389,5 +390,6 @@
   "bank_account_none": "Sem conta bancária",
   "bank_account_pay_to": "Transferir para {iban} (titular: {holder})",
   "copy_iban_label": "Copiar o IBAN de {name}",
-  "confirm_remove_bank_account": "Remover a conta bancária de {name}? Todos na casa serão avisados."
+  "copy_failed": "Não foi possível copiar. Selecione o IBAN e copie-o manualmente.",
+  "confirm_remove_bank_account": "Remover a conta bancária de {name}?"
 }

@@ -72,6 +72,48 @@ describe("Where to pay", () => {
   });
 });
 
+describe("Copying an IBAN", () => {
+  const lucia = { ...LUCIA, iban: "GB82WEST12345698765432", account_holder: "Lúcia Costa" };
+
+  it("says Copied only for the IBAN that was copied, when the payee changes", async () => {
+    const writeText = clipboard();
+    history.replaceState(null, "", `/settlements?from=${LUCIA.id}&to=${OWNERS.id}&amount=500`);
+    const { api } = fakeApi({ "GET /settlements": [] });
+    const app = appFor(api);
+    app.households = [lucia, OWNERS];
+    renderPage(Settlements, app);
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Copy Tiago + Marta's IBAN" }));
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+    await fireEvent.change(screen.getByLabelText("From"), { target: { value: String(OWNERS.id) } });
+    await fireEvent.change(screen.getByLabelText("To"), { target: { value: String(LUCIA.id) } });
+
+    expect(screen.getByText(/^Pay to GB82/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy Lúcia's IBAN" })).toHaveTextContent("Copy");
+    expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["is not offered", undefined],
+    ["refuses", { writeText: vi.fn(async () => Promise.reject(new Error("denied"))) }],
+  ])("says it could not copy when the clipboard %s", async (_case, value) => {
+    Object.defineProperty(navigator, "clipboard", { value, configurable: true });
+    const { api } = fakeApi({
+      "GET /balances": {
+        households: [balance(LUCIA, -500), balance(OWNERS, 500)],
+        transfers: [{ from_id: LUCIA.id, to_id: OWNERS.id, amount_cents: 500 }],
+      },
+    });
+    renderPage(Balances, appFor(api));
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Copy Tiago + Marta's IBAN" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Could not copy.");
+    expect(screen.queryByText("Copied")).not.toBeInTheDocument();
+  });
+});
+
 describe("Setting a bank account", () => {
   const sessionRoutes = { "GET /auth/sessions": [], "GET /auth/passkeys": [] };
 
@@ -102,7 +144,22 @@ describe("Setting a bank account", () => {
       account_holder: "Marta Silva",
     });
     expect(field).toHaveValue("GB82 WEST 1234 5698 7654 32");
-    expect(app.households[1]!.iban).toBe("GB82WEST12345698765432");
+    await waitFor(() => expect(app.households[1]!.iban).toBe("GB82WEST12345698765432"));
+  });
+
+  it("says it saved even when reloading the households afterwards fails", async () => {
+    const { api } = fakeApi({
+      ...sessionRoutes,
+      "PUT /households/2/bank-account": OWNERS,
+      "GET /households": refuse(500, "boom"),
+      "GET /categories": CATEGORIES,
+    });
+    renderPage(Account, appFor(api, MEMBER));
+
+    await fireEvent.click(await screen.findByRole("button", { name: "Save bank account" }));
+
+    expect(await screen.findByText("Bank account saved.")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent("boom");
   });
 
   it("explains an IBAN the API refuses", async () => {
@@ -130,10 +187,10 @@ describe("Setting a bank account", () => {
     await fireEvent.click(remove);
 
     expect(await screen.findByText("Bank account removed.")).toBeInTheDocument();
-    expect(ask).toHaveBeenCalledWith("Remove Tiago + Marta's bank account? Everyone in the house is told.");
+    expect(ask).toHaveBeenCalledWith("Remove Tiago + Marta's bank account?");
     expect(calls.find((c) => c.method === "PUT")!.body).toEqual({ iban: "", account_holder: "" });
     expect(screen.getByLabelText("IBAN")).toHaveValue("");
-    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument());
   });
 
   it("lets an admin open any household's account from the admin page", async () => {

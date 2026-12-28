@@ -28,8 +28,9 @@
       const saved = await app.api.setBankAccount(household.id, body);
       iban = grouped(saved.iban);
       holder = saved.account_holder;
-      await app.refresh();
+      // Saved by now: say so before reloading the households, which may fail on its own.
       notice = done();
+      await app.refresh();
     } catch (failure) {
       error = errorMessage(failure);
     } finally {

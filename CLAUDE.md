@@ -29,8 +29,10 @@ backend/src/house_cost/
                    NOTIFY_SIGNAL_URL) made into each person's Apprise URLs, and send_to;
                    jigkit's AppriseSender delivers, behind its Sender protocol; once();
                    messages.py is the catalogue in each language; events.py decides who hears
-                   of a new bill, a price change, a contract ending or a missing bill
-  contacts.py      checking an email address, and a phone number into international form
+                   of a new bill, a price change, a contract ending, a missing bill or a
+                   household's bank account changing
+  contacts.py      checking an email address, a phone number into international form, and a
+                   household's IBAN and account holder
   scheduler.py     the daily VACUUM INTO backup and the daily reminders on jigkit's TickLoop,
                    each tick() testable with a given time
   claude.py        the optional Claude client: read_bill, read_terms, ask; the schemas its
@@ -137,6 +139,9 @@ TODO/              planned work not started, one file per item; delete a file wh
   its notification is scheduled, and `notify.events` logs its own failures, so a failed delivery
   cannot fail a save. Scheduled ones are sent once each, keyed in `sent_notification` by what
   they are about (`notify.once`).
+- **A household's bank account is seen by everyone logged in, and set by its own members or an
+  admin** (`PUT /api/households/{id}/bank-account`, not the admin's household edit). Each change
+  is audited and notified to everyone else in the house, since a changed IBAN redirects money.
 - **A person's email address and phone number are seen only by admins and themselves.**
   `PersonDetail` carries them (None for anyone else); `PersonOut`, which the audit log records,
   never does. The channels' URLs can hold credentials and stay in the environment, never in the

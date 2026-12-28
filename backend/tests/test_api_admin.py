@@ -79,7 +79,11 @@ class TestBankAccounts:
             ("PT50000201231234567890155", "Tiago Silva", "invalid_iban"),
             ("PT5000020123", "Tiago Silva", "invalid_iban"),
             ("50PT000201231234567890154", "Tiago Silva", "invalid_iban"),
+            ("PT50-0002-0123-1234-5678-9015-4", "Tiago Silva", "invalid_iban"),
+            ("PT\uff15\uff10000201231234567890154", "Tiago Silva", "invalid_iban"),
             (EXAMPLE_IBAN, "  ", "account_holder_missing"),
+            (EXAMPLE_IBAN, "Tiago\nPay elsewhere", "invalid_account_holder"),
+            (EXAMPLE_IBAN, "Tiago \u202eavliS", "invalid_account_holder"),
         ],
     )
     async def test_a_wrong_iban_or_a_missing_holder_is_refused(
@@ -90,16 +94,6 @@ class TestBankAccounts:
         )
 
         assert (response.status_code, response.json()["detail"]) == (422, detail)
-
-    async def test_characters_no_iban_has_are_refused_before_the_route(
-        self, client, agreement: Agreement
-    ) -> None:
-        response = await client.put(
-            f"/api/households/{agreement.owners}/bank-account",
-            json=_account("PT50-0002-0123-1234-5678-9015-4"),
-        )
-
-        assert response.status_code == 422
 
     async def test_an_empty_iban_removes_the_account_and_its_holder(
         self, client, agreement: Agreement

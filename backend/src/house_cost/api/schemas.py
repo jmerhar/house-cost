@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from ..auth import MIN_PASSWORD_LENGTH
-from ..contacts import IBAN_TYPED, PHONE_TYPED
+from ..contacts import PHONE_TYPED
 from ..models import WHOLE
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -68,7 +68,7 @@ class BankAccountIn(BaseModel):
     """A household's bank account as typed. The route checks the IBAN and keeps it without
     spaces; an empty IBAN removes the account, and an IBAN needs the name it is held in."""
 
-    iban: Annotated[str, StringConstraints(max_length=50, pattern=IBAN_TYPED)]
+    iban: Annotated[str, StringConstraints(max_length=50)]
     account_holder: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
 
 
