@@ -255,7 +255,7 @@
   <h2>{m.households_title()}</h2>
   <ul class="list">
     {#each app.households as household, index (household.id)}
-      {@const above = app.households[index - 1]}
+      {const above = $derived(app.households[index - 1])}
       <li>
         <span class="what">
           <strong>{household.name} {#if !household.active}<small class="tag">{m.status_inactive()}</small>{/if}</strong>
@@ -278,7 +278,7 @@
               onclick={() => saveHousehold(household, { position: above.position - 1 })}><ArrowUp />{m.move_up()}</button
             >
           {/if}
-          <button type="button" class="link" class:danger={household.active} onclick={() => toggleHousehold(household)}>
+          <button type="button" class={["link", { danger: household.active }]} onclick={() => toggleHousehold(household)}>
             {#if household.active}<CircleOff />{:else}<RotateCcw />{/if}{household.active ? m.deactivate() : m.reactivate()}
           </button>
         </span>
@@ -286,7 +286,7 @@
     {/each}
   </ul>
   {#key bankFor}
-    {@const banked = app.households.find((household) => household.id === bankFor)}
+    {const banked = $derived(app.households.find((household) => household.id === bankFor))}
     {#if banked}
       <h3>{m.bank_account_title()}: {banked.name}</h3>
       <BankAccountForm household={banked} />
@@ -374,7 +374,7 @@
     <button type="button" class="secondary" onclick={newPerson}><Plus />{m.person_add()}</button>
   {/if}
   {#if link}
-    {@const title = link.reset ? m.reset_link_for({ name: link.name }) : m.invitation_link_for({ name: link.name })}
+    {const title = $derived(link.reset ? m.reset_link_for({ name: link.name }) : m.invitation_link_for({ name: link.name }))}
     <div class="card link-panel" role="region" aria-label={title}>
       <strong>{title}</strong>
       <form class="inline" onsubmit={(event) => event.preventDefault()}>
@@ -390,13 +390,13 @@
   <h2>{m.categories_title()}</h2>
   <p class="muted">{m.rule_hint()}</p>
   {#each app.categories as category (category.id)}
-    {@const own = rules.filter((rule) => rule.category_id === category.id)}
+    {const own = $derived(rules.filter((rule) => rule.category_id === category.id))}
     <article class="card">
       <div class="heading">
         <h3>{category.name} {#if !category.active}<small class="tag">{m.status_inactive()}</small>{/if}</h3>
         <span class="row-actions">
           <button type="button" class="link" onclick={() => newRule(category)}><Percent />{m.rule_add()}</button>
-          <button type="button" class="link" class:danger={category.active} onclick={() => toggleCategory(category)}>
+          <button type="button" class={["link", { danger: category.active }]} onclick={() => toggleCategory(category)}>
             {#if category.active}<CircleOff />{:else}<RotateCcw />{/if}{category.active ? m.deactivate() : m.reactivate()}
           </button>
         </span>
@@ -430,7 +430,7 @@
             {/each}
             <label class="wide">{m.field_rule_note()}<input bind:value={ruleNote} maxlength="2000" /></label>
           </div>
-          <p class:problem={ruleTotal !== 10_000}>{m.rule_total({ percent: percent(ruleTotal) })}</p>
+          <p class={{ problem: ruleTotal !== 10_000 }}>{m.rule_total({ percent: percent(ruleTotal) })}</p>
           <div class="actions">
             <button type="submit" disabled={ruleTotal !== 10_000}>{m.save()}</button>
             <button type="button" class="secondary" onclick={() => (ruleFor = null)}>{m.cancel()}</button>

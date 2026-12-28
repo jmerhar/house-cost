@@ -289,7 +289,7 @@
       <button type="submit" disabled={busy}>{busy ? m.saving() : m.save()}</button>
       <button type="button" class="secondary" onclick={() => (form = null)}>{m.cancel()}</button>
       {#if form.id !== null}
-        {@const id = form.id}
+        {const id = $derived(form.id)}
         <button type="button" class="danger" onclick={() => remove(id)}><Trash2 />{m.delete()}</button>
       {/if}
     </div>
@@ -297,8 +297,8 @@
 {/if}
 
 {#if study}
-  {@const current = study}
-  {@const service = services.find((s) => s.id === current.document.service_id)}
+  {const current = $derived(study)}
+  {const service = $derived(services.find((s) => s.id === current.document.service_id))}
   <section class="card" id="study">
     <h2>{m.study_title({ title: current.document.title })}</h2>
     <form class="filters" onsubmit={ask}>
@@ -326,7 +326,7 @@
       </div>
     {/if}
     {#if current.terms}
-      {@const found = termsFound(current.terms)}
+      {const found = $derived(termsFound(current.terms))}
       <p>{current.terms.summary}</p>
       {#if Object.keys(found).length}
         <ul>

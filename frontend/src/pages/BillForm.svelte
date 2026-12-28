@@ -397,7 +397,7 @@
       <h2>{m.lines_title()}</h2>
       <ol class="lines">
         {#each lines as line, index (line.key)}
-          {@const preview = previews[line.key]}
+          {const preview = $derived(previews[line.key])}
           <li class="card">
             <div class="grid">
               <label>
@@ -422,7 +422,7 @@
               </label>
             </div>
             {#if preview}
-              <p class="split" class:problem={preview.problem}>
+              <p class={["split", { problem: preview.problem }]}>
                 {m.split_label()}: {preview.text}
               </p>
             {/if}
@@ -455,8 +455,8 @@
         </ul>
       {/if}
       {#if draft && offerService && (draft.proposal.supplier_id !== null || newSupplier)}
-        {@const contract = draft.proposal.contract}
-        {@const references = Object.entries(draft.proposal.identifiers)}
+        {const contract = $derived(draft.proposal.contract)}
+        {const references = $derived(Object.entries(draft.proposal.identifiers))}
         <fieldset class="card">
           <legend><label class="check"><input type="checkbox" bind:checked={addService} /> {m.service_from_bill()}</label></legend>
           {#if addService}

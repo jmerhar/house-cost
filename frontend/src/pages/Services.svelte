@@ -247,7 +247,7 @@
   <p>{m.suppliers_empty()}</p>
 {:else}
   {#each suppliers as supplier (supplier.id)}
-    {@const own = services.filter((service) => service.supplier_id === supplier.id)}
+    {const own = $derived(services.filter((service) => service.supplier_id === supplier.id))}
     <article class="card">
       <div class="heading">
         <div>
@@ -282,12 +282,12 @@
                 <small>{label}: {value}</small>
               {/each}
               {#if service.ends_on}
-                <small class:problem={service.active && soon(service.ends_on)}>
+                <small class={{ problem: service.active && soon(service.ends_on) }}>
                   {service.renews_automatically ? m.service_renews({ date: day(service.ends_on) }) : m.service_ends({ date: day(service.ends_on) })}
                 </small>
               {/if}
               {#if service.lock_in_until}
-                <small class:problem={service.active && soon(service.lock_in_until)}>
+                <small class={{ problem: service.active && soon(service.lock_in_until) }}>
                   {m.service_lock_in({ date: day(service.lock_in_until) })}
                 </small>
               {/if}
