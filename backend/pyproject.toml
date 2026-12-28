@@ -42,7 +42,7 @@ test = [
     "httpx>=0.28",
     "hypothesis>=6.140",
     # Synthetic bills and contracts for the tests, in place of real ones with personal details.
-    "reportlab>=5.0,<5.2",
+    "reportlab>=5.0,<5.3",
     "segno>=1.6",
     "ruff>=0.16",
 ]
