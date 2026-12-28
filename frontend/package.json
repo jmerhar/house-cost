@@ -18,7 +18,7 @@
     "@inlang/plugin-message-format": "4.6.4",
     "@jmerhar/frontend-config": "^0.2.0",
     "@sveltejs/vite-plugin-svelte": "7.4.0",
-    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/svelte": "5.4.2",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "^10.17.0",
@@ -27,7 +27,7 @@
     "jsdom": "31.3.0",
     "svelte": "5.63.0",
     "svelte-check": "4.8.2",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "typescript-eslint": "^8.77.0",
     "vite": "8.4.6",
     "vitest": "5.1.2"
