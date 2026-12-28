@@ -30,6 +30,10 @@ class Household(TimestampMixin, Base):
     #: goes to when a split leaves one over.
     position: Mapped[int] = mapped_column(Integer, default=0)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    #: Where the other households pay this one: an IBAN in its electronic form, without spaces
+    #: ("PT50000201231234567890154"), and the name the account is held in; "" means none.
+    iban: Mapped[str] = mapped_column(String(34), default="")
+    account_holder: Mapped[str] = mapped_column(String(100), default="")
 
     people: Mapped[list[Person]] = relationship(back_populates="household")
 

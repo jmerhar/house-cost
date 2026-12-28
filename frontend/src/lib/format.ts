@@ -33,3 +33,6 @@ export const today = (now: Date = new Date()): string => format.calendarDate(now
 
 /** A file's size as people read it: "312 kB". */
 export const fileSize = (bytes: number, locale: string = intlLocale()): string => format.fileSize(bytes, locale);
+
+/** An IBAN in groups of four, as it is printed for people to read: "PT50 0002 0123 …". */
+export const iban = (value: string): string => value.replace(/\s/g, "").replace(/(.{4})(?=.)/g, "$1 ");

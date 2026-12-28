@@ -20,6 +20,10 @@ runtime:
     - expression: res.body[0].name
       operator: eq
       value: "Lúcia"
+    - expression: res.body[0].iban
+      operator: isString
+    - expression: res.body[0].account_holder
+      operator: isString
 
 settings:
   encodeUrl: true

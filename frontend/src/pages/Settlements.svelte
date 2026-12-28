@@ -5,6 +5,7 @@
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { onMount } from "svelte";
   import type { Attachment, Settlement } from "../lib/api";
+  import BankAccount from "../lib/BankAccount.svelte";
   import { useApp } from "../lib/context";
   import { reveal } from "../lib/reveal";
   import { errorMessage } from "../lib/errors";
@@ -25,6 +26,8 @@
   let amount = $state("");
   let note = $state("");
   let busy = $state(false);
+  /** The household the transfer goes to, whose bank account the form shows. */
+  const payee = $derived(app.households.find((household) => String(household.id) === toId));
 
   async function load(): Promise<void> {
     try {
@@ -141,6 +144,7 @@
           {/each}
         </select>
       </label>
+      {#if payee?.iban}<div class="wide"><BankAccount household={payee} /></div>{/if}
       <label class="wide">{m.field_notes()}<input bind:value={note} maxlength="2000" /></label>
     </div>
     {#if error}<p role="alert">{error}</p>{/if}

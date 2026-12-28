@@ -15,7 +15,8 @@ everyone can see what they have paid, what they owe and to whom.
   from a later date, so bills already split keep their split. A bill can have several lines in
   different categories, such as an invoice mixing shared internet with someone's own phone.
 - **Shows who owes whom.** What each household has paid, its share, and the transfers that would
-  settle everyone up, which can then be recorded as settlements.
+  settle everyone up, which can then be recorded as settlements. A household's members can give
+  the bank account it is paid at, shown beside each payment to it with a button to copy the IBAN.
 - **Reads bills.** Upload a bill's PDF or a photo, and the form opens filled in from its fiscal
   QR code and its text, to be checked before saving.
 - **Keeps the paperwork.** A bill's PDF or a photo of it, a receipt for each transfer, and a
@@ -28,7 +29,8 @@ everyone can see what they have paid, what they owe and to whom.
   end, and settle the difference.
 - **Notifications by email and Signal**, each person giving an address or a phone number and
   choosing which: a bill another household adds, a unit price that changed, a contract ending or
-  a lock-in expiring in 30 and 7 days, and a regular bill that has not arrived.
+  a lock-in expiring in 30 and 7 days, a regular bill that has not arrived, and a household's
+  bank account changing.
 - **Invitation links**: an administrator adds someone and sends them a one-time link to choose
   their own password, or a link to choose a new one when they have forgotten it.
 - **Passkeys**: log in with a fingerprint, face or screen lock instead of a password.

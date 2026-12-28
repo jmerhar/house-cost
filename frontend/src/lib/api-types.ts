@@ -630,6 +630,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/households/{household_id}/bank-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Bank Account
+         * @description Set or remove the account a household is paid at: by one of its members, or an admin.
+         *
+         *     Once it is saved, everyone else hears of the change. Saving the account it already has
+         *     changes nothing, and records and tells nothing.
+         */
+        put: operations["set_bank_account_api_households__household_id__bank_account_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invitations/accept": {
         parameters: {
             query?: never;
@@ -1223,6 +1246,20 @@ export interface components {
             transfers: components["schemas"]["TransferOut"][];
         };
         /**
+         * BankAccountIn
+         * @description A household's bank account as typed. The route checks the IBAN and keeps it without
+         *     spaces; an empty IBAN removes the account, and an IBAN needs the name it is held in.
+         */
+        BankAccountIn: {
+            /**
+             * Account Holder
+             * @default
+             */
+            account_holder?: string;
+            /** Iban */
+            iban: string;
+        };
+        /**
          * BillIn
          * @description A bill; its total is the sum of its lines.
          */
@@ -1539,7 +1576,11 @@ export interface components {
             /** Household Id */
             household_id: number;
         };
-        /** HouseholdIn */
+        /**
+         * HouseholdIn
+         * @description A household's name, place and whether it is active; its bank account is set apart, by
+         *     ``BankAccountIn``, which its own members may also do.
+         */
         HouseholdIn: {
             /**
              * Active
@@ -1556,8 +1597,12 @@ export interface components {
         };
         /** HouseholdOut */
         HouseholdOut: {
+            /** Account Holder */
+            account_holder: string;
             /** Active */
             active: boolean;
+            /** Iban */
+            iban: string;
             /** Id */
             id: number;
             /** Name */
@@ -3536,6 +3581,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["HouseholdIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_bank_account_api_households__household_id__bank_account_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                household_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountIn"];
             };
         };
         responses: {

@@ -4,6 +4,7 @@
   import CircleOff from "@lucide/svelte/icons/circle-off";
   import Copy from "@lucide/svelte/icons/copy";
   import KeyRound from "@lucide/svelte/icons/key-round";
+  import Landmark from "@lucide/svelte/icons/landmark";
   import Link from "@lucide/svelte/icons/link";
   import Pencil from "@lucide/svelte/icons/pencil";
   import Percent from "@lucide/svelte/icons/percent";
@@ -12,9 +13,10 @@
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { onMount } from "svelte";
   import type { Category, Household, Person, Rule } from "../lib/api";
+  import BankAccountForm from "../lib/BankAccountForm.svelte";
   import { useApp } from "../lib/context";
   import { errorMessage } from "../lib/errors";
-  import { day, moment, parsePercent, percent, today } from "../lib/format";
+  import { day, iban, moment, parsePercent, percent, today } from "../lib/format";
   import { LANGUAGE_NAMES } from "../lib/language";
   import { m } from "../paraglide/messages.js";
   import { locales, type Locale } from "../paraglide/runtime.js";
@@ -53,6 +55,8 @@
 
   // --- Households ---
   let householdName = $state("");
+  /** The household whose bank account form is open, if any. */
+  let bankFor = $state<number | null>(null);
   async function addHousehold(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     const position = Math.max(-1, ...app.households.map((h) => h.position)) + 1;
@@ -260,9 +264,16 @@
       <li>
         <span class="what">
           <strong>{household.name} {#if !household.active}<small class="tag">{m.status_inactive()}</small>{/if}</strong>
+          <small>{household.iban ? iban(household.iban) : m.bank_account_none()}</small>
         </span>
         <span class="row-actions">
           <button type="button" class="link" onclick={() => renameHousehold(household)}><Pencil />{m.edit()}</button>
+          <button
+            type="button"
+            class="link"
+            aria-expanded={bankFor === household.id}
+            onclick={() => (bankFor = bankFor === household.id ? null : household.id)}><Landmark />{m.bank_account_title()}</button
+          >
           {#if above}
             <button
               type="button"
@@ -279,6 +290,13 @@
       </li>
     {/each}
   </ul>
+  {#key bankFor}
+    {@const banked = app.households.find((household) => household.id === bankFor)}
+    {#if banked}
+      <h3>{m.bank_account_title()}: {banked.name}</h3>
+      <BankAccountForm household={banked} />
+    {/if}
+  {/key}
   <form class="inline" onsubmit={addHousehold}>
     <input bind:value={householdName} required maxlength="100" aria-label={m.household_add()} placeholder={m.household_add()} />
     <button type="submit"><Plus />{m.add()}</button>

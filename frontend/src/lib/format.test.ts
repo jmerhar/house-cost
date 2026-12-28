@@ -4,6 +4,7 @@ import {
   day,
   euros,
   fileSize,
+  iban,
   moment,
   monthName,
   parseAmount,
@@ -116,5 +117,13 @@ describe("fileSize", () => {
     expect(fileSize(312_000, "en-GB")).toBe("312 kB");
     expect(fileSize(200, "en-GB")).toBe("1 kB");
     expect(fileSize(2_450_000, "en-GB")).toBe("2.5 MB");
+  });
+});
+
+describe("iban", () => {
+  it("groups an IBAN in fours, however it was spaced", () => {
+    expect(iban("PT50000201231234567890154")).toBe("PT50 0002 0123 1234 5678 9015 4");
+    expect(iban("GB82 WEST1234 5698765432")).toBe("GB82 WEST 1234 5698 7654 32");
+    expect(iban("")).toBe("");
   });
 });

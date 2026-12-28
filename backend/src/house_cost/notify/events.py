@@ -1,4 +1,5 @@
-"""What sets notifications off: a bill added, a price changed, a contract ending, a bill missing."""
+"""What sets notifications off: a bill added, a price changed, a contract ending, a bill missing,
+a household's bank account changed."""
 
 import logging
 from datetime import date, timedelta
@@ -6,8 +7,9 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from ..contacts import iban_grouped
 from ..db import session_scope
-from ..models import Bill, BillReading, Person, Service, Supplier
+from ..models import Bill, BillReading, Household, Person, Service, Supplier
 from . import Notifier, once
 from .messages import day, every, money, notice, price, within, word
 
@@ -192,3 +194,38 @@ async def missing_bills(db: AsyncSession, notifier: Notifier, today: date) -> No
                 "every": every(s.billed_every_days, lang),
             },
         )
+
+
+async def bank_account_changed(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    notifier: Notifier,
+    household_id: int,
+    actor_id: int,
+) -> None:
+    """Tell everyone but whoever made it of a change to the account a household is paid at.
+
+    The household's own members hear of it too: an account changed by someone who should not
+    have is theirs to recognise. The message names the account as saved when it is sent.
+    Runs after the request is answered; a failure is logged, as the change itself is saved.
+    """
+    try:
+        async with session_scope(sessionmaker) as db:
+            household = await db.get(Household, household_id)
+            actor = await db.get(Person, actor_id)
+            if household is None or actor is None:
+                return
+            others = [p for p in await _people(db) if p.id != actor.id]
+            message = "bank_account_changed" if household.iban else "bank_account_removed"
+            await notifier.send_to(
+                others,
+                "bank_account",
+                message,
+                lambda _person, _lang: {
+                    "person": actor.name,
+                    "household": household.name,
+                    "iban": iban_grouped(household.iban),
+                    "holder": household.account_holder,
+                },
+            )
+    except Exception:  # noqa: BLE001 - see the docstring
+        logger.exception("notifying of household %s's bank account failed", household_id)

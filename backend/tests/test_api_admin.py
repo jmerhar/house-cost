@@ -25,6 +25,129 @@ class TestHouseholds:
         assert (await client.put("/api/households/999", json={"name": "X"})).status_code == 404
 
 
+#: The examples IBAN registries publish, which pass the check but belong to no one.
+EXAMPLE_IBAN = "PT50000201231234567890154"
+OTHER_IBAN = "GB82WEST12345698765432"
+
+
+def _account(iban: str, holder: str = "Tiago Silva") -> dict:
+    return {"iban": iban, "account_holder": holder}
+
+
+class TestBankAccounts:
+    async def test_a_member_sets_their_households_account_and_everyone_sees_it(
+        self, client, agreement: Agreement, member
+    ) -> None:
+        saved = await ok(
+            member.put(
+                f"/api/households/{agreement.owners}/bank-account",
+                json=_account("pt50 0002 0123 1234 5678 9015 4", " Tiago Silva "),
+            )
+        )
+
+        assert (saved["iban"], saved["account_holder"]) == (EXAMPLE_IBAN, "Tiago Silva")
+        listed = {h["id"]: h for h in await ok(client.get("/api/households"))}
+        assert listed[agreement.owners]["iban"] == EXAMPLE_IBAN
+        assert (listed[agreement.lucia]["iban"], listed[agreement.lucia]["account_holder"]) == (
+            "",
+            "",
+        )
+
+    async def test_a_member_cannot_set_another_households_account(
+        self, client, agreement: Agreement, member
+    ) -> None:
+        response = await member.put(
+            f"/api/households/{agreement.lucia}/bank-account", json=_account(EXAMPLE_IBAN)
+        )
+
+        assert (response.status_code, response.json()["detail"]) == (403, "not_your_household")
+        listed = {h["id"]: h for h in await ok(client.get("/api/households"))}
+        assert listed[agreement.lucia]["iban"] == ""
+
+    async def test_an_admin_sets_any_households_account(self, client, agreement: Agreement) -> None:
+        saved = await ok(
+            client.put(
+                f"/api/households/{agreement.owners}/bank-account", json=_account(OTHER_IBAN)
+            )
+        )
+
+        assert saved["iban"] == OTHER_IBAN
+
+    @pytest.mark.parametrize(
+        ("iban", "holder", "detail"),
+        [
+            ("PT50000201231234567890155", "Tiago Silva", "invalid_iban"),
+            ("PT5000020123", "Tiago Silva", "invalid_iban"),
+            ("50PT000201231234567890154", "Tiago Silva", "invalid_iban"),
+            (EXAMPLE_IBAN, "  ", "account_holder_missing"),
+        ],
+    )
+    async def test_a_wrong_iban_or_a_missing_holder_is_refused(
+        self, client, agreement: Agreement, iban: str, holder: str, detail: str
+    ) -> None:
+        response = await client.put(
+            f"/api/households/{agreement.owners}/bank-account", json=_account(iban, holder)
+        )
+
+        assert (response.status_code, response.json()["detail"]) == (422, detail)
+
+    async def test_characters_no_iban_has_are_refused_before_the_route(
+        self, client, agreement: Agreement
+    ) -> None:
+        response = await client.put(
+            f"/api/households/{agreement.owners}/bank-account",
+            json=_account("PT50-0002-0123-1234-5678-9015-4"),
+        )
+
+        assert response.status_code == 422
+
+    async def test_an_empty_iban_removes_the_account_and_its_holder(
+        self, client, agreement: Agreement
+    ) -> None:
+        path = f"/api/households/{agreement.owners}/bank-account"
+        await ok(client.put(path, json=_account(EXAMPLE_IBAN)))
+
+        removed = await ok(client.put(path, json=_account("", "Tiago Silva")))
+
+        assert (removed["iban"], removed["account_holder"]) == ("", "")
+
+    async def test_each_change_is_in_the_activity_log_and_no_change_is_not(
+        self, client, agreement: Agreement, member
+    ) -> None:
+        path = f"/api/households/{agreement.owners}/bank-account"
+        await ok(member.put(path, json=_account(EXAMPLE_IBAN)))
+        await ok(member.put(path, json=_account(EXAMPLE_IBAN)))
+        await ok(member.put(path, json=_account(OTHER_IBAN)))
+
+        page = await ok(
+            client.get("/api/audit", params={"entity": "household", "entity_id": agreement.owners})
+        )
+        changes = [e for e in page["items"] if e["person_name"] == "Tiago"]
+        assert [(e["before"]["iban"], e["after"]["iban"]) for e in changes] == [
+            (EXAMPLE_IBAN, OTHER_IBAN),
+            ("", EXAMPLE_IBAN),
+        ]
+
+    async def test_an_unknown_household_is_a_404(self, client, admin) -> None:
+        response = await client.put("/api/households/999/bank-account", json=_account(""))
+        assert response.status_code == 404
+
+    async def test_editing_a_household_keeps_its_account(
+        self, client, agreement: Agreement
+    ) -> None:
+        await ok(
+            client.put(
+                f"/api/households/{agreement.owners}/bank-account", json=_account(EXAMPLE_IBAN)
+            )
+        )
+
+        renamed = await ok(
+            client.put(f"/api/households/{agreement.owners}", json={"name": "Owners"})
+        )
+
+        assert (renamed["iban"], renamed["account_holder"]) == (EXAMPLE_IBAN, "Tiago Silva")
+
+
 class TestPeople:
     async def test_an_admin_gives_someone_a_login(
         self, client, agreement: Agreement, new_client

@@ -18,6 +18,7 @@ export type SessionOut = Schemas["SessionOut"];
 export type SetupIn = Schemas["SetupIn"];
 export type Household = Schemas["HouseholdOut"];
 export type HouseholdIn = Schemas["HouseholdIn"];
+export type BankAccountIn = Schemas["BankAccountIn"];
 export type Person = Schemas["PersonDetail"];
 export type PersonIn = Schemas["PersonIn"];
 export type PersonUpdate = Schemas["PersonUpdate"];
@@ -92,6 +93,8 @@ export class Api extends ApiClient {
   households = () => this.request<Household[]>("GET", "/households");
   createHousehold = (body: HouseholdIn) => this.request<Household>("POST", "/households", body);
   updateHousehold = (id: number, body: HouseholdIn) => this.request<Household>("PUT", `/households/${id}`, body);
+  setBankAccount = (id: number, body: BankAccountIn) =>
+    this.request<Household>("PUT", `/households/${id}/bank-account`, body);
   people = () => this.request<Person[]>("GET", "/people");
   createPerson = (body: PersonIn) => this.request<Person>("POST", "/people", body);
   updatePerson = (id: number, body: PersonUpdate) => this.request<Person>("PUT", `/people/${id}`, body);

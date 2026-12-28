@@ -4,6 +4,16 @@ Every release of House costs, newest first. The image is `ghcr.io/jmerhar/house-
 follow semantic versioning: a major release needs something done by whoever runs it, and says
 what under **Upgrading**. Before 1.0, a minor release may.
 
+## Unreleased
+
+### Added
+
+- Bank accounts: a household's members, or an administrator, can give the IBAN and account holder
+  it is paid at. Balances shows it under each suggested payment to that household, and the
+  settlement form under the household being paid, each with a button to copy the IBAN. An IBAN
+  is checked as it is saved, and everyone else in the house is notified when one changes or is
+  removed, unless they turn that notification off.
+
 ## 1.4.1 — 2026-12-05
 
 ### Fixed

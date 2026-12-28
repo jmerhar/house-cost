@@ -2,6 +2,7 @@
   import Check from "@lucide/svelte/icons/check";
   import { onMount } from "svelte";
   import type { Balances } from "../lib/api";
+  import BankAccount from "../lib/BankAccount.svelte";
   import { useApp } from "../lib/context";
   import { errorMessage } from "../lib/errors";
   import { euros } from "../lib/format";
@@ -64,12 +65,15 @@
     <ul class="list">
       {#each balances.transfers as transfer (transfer.from_id + "-" + transfer.to_id)}
         <li>
-          <span>
-            {m.transfer_line({
-              from: app.household(transfer.from_id),
-              to: app.household(transfer.to_id),
-              amount: euros(transfer.amount_cents),
-            })}
+          <span class="what">
+            <span>
+              {m.transfer_line({
+                from: app.household(transfer.from_id),
+                to: app.household(transfer.to_id),
+                amount: euros(transfer.amount_cents),
+              })}
+            </span>
+            <BankAccount household={app.households.find((h) => h.id === transfer.to_id)} />
           </span>
           <a
             class="button secondary"

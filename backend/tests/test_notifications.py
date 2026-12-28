@@ -13,7 +13,12 @@ from house_cost.config import Settings
 from house_cost.db import session_scope
 from house_cost.models import SentNotification
 from house_cost.notify import Notifier, with_recipient, with_target
-from house_cost.notify.events import bill_added, contract_reminders, missing_bills
+from house_cost.notify.events import (
+    bank_account_changed,
+    bill_added,
+    contract_reminders,
+    missing_bills,
+)
 from house_cost.notify.messages import (
     CATALOGUE,
     WORDS,
@@ -133,6 +138,7 @@ class TestAccount:
             "price_change": True,
             "contract": True,
             "missing_bill": True,
+            "bank_account": True,
         }
         unchanged = await ok(client.patch("/api/auth/me", json={"name": "Lúcia"}))
         assert (unchanged["email"], unchanged["phone"]) == ("lucia@example.com", "+351912345678")
@@ -268,6 +274,90 @@ class TestNewBill:
 
         await bill_added(Broken(), Notifier(recorder), 1, 1)
         assert "notifying of bill 1 failed" in caplog.text
+
+
+class TestBankAccount:
+    async def test_everyone_but_whoever_changed_it_hears_of_it_in_their_language(
+        self, client, agreement, member, recorder, new_client
+    ) -> None:
+        await _notify_me(client, "lucia@example.com")
+        marta = new_client()
+        await _person(client, agreement, "marta", agreement.owners, language="pt-PT")
+        await ok(marta.post("/api/auth/login", json={"login": "marta", "password": PASSWORD}))
+        await _notify_me(marta, "marta@example.com")
+        await _notify_me(member, "tiago@example.com")
+
+        await ok(
+            member.put(
+                f"/api/households/{agreement.owners}/bank-account",
+                json={"iban": "PT50000201231234567890154", "account_holder": "Tiago Silva"},
+            )
+        )
+
+        assert sorted(urls[0] for urls, _, _ in recorder.sent) == [mail("lucia"), mail("marta")]
+        english = next(s for s in recorder.sent if s[0] == [mail("lucia")])
+        assert english[1:] == (
+            "Tiago + Marta's bank account changed",
+            "Tiago set the account Tiago + Marta is paid at to PT50 0002 0123 1234 5678 9015 4, "
+            "held by Tiago Silva. If you did not expect this, check it before you pay anything "
+            "into it.",
+        )
+        portuguese = next(s for s in recorder.sent if s[0] == [mail("marta")])
+        assert portuguese[1:] == (
+            "A conta bancária de Tiago + Marta foi alterada",
+            "Tiago alterou a conta bancária de Tiago + Marta para PT50 0002 0123 1234 5678 9015 4, "
+            "com o titular Tiago Silva. Se não estava à espera desta alteração, confirme-a antes "
+            "de fazer qualquer transferência para esta conta.",
+        )
+
+    async def test_a_removed_account_says_so_and_can_be_turned_off(
+        self, client, agreement, member, recorder
+    ) -> None:
+        path = f"/api/households/{agreement.owners}/bank-account"
+        await ok(client.put(path, json={"iban": "GB82WEST12345698765432", "account_holder": "T"}))
+        await _notify_me(client, "lucia@example.com")
+        await _notify_me(member, "tiago@example.com", bank_account=False)
+        recorder.sent.clear()
+
+        await ok(member.put(path, json={"iban": ""}))
+        quiet = await ok(member.get("/api/auth/me"))
+
+        assert recorder.sent == [
+            (
+                [mail("lucia")],
+                "Tiago + Marta's bank account removed",
+                "Tiago removed the bank account Tiago + Marta is paid at.",
+            )
+        ]
+        assert quiet["notify_on"]["bank_account"] is False
+
+    async def test_saving_the_same_account_tells_no_one(
+        self, client, agreement, member, recorder
+    ) -> None:
+        path = f"/api/households/{agreement.owners}/bank-account"
+        account = {"iban": "GB82WEST12345698765432", "account_holder": "T"}
+        await ok(client.put(path, json=account))
+        await _notify_me(member, "tiago@example.com")
+        recorder.sent.clear()
+
+        await ok(client.put(path, json=account))
+
+        assert recorder.sent == []
+
+    async def test_a_household_gone_by_the_time_of_sending_sends_nothing(
+        self, app, recorder
+    ) -> None:
+        services = app.state.services
+        await bank_account_changed(services.sessionmaker, services.notifier, 999, 999)
+        assert recorder.sent == []
+
+    async def test_a_broken_database_is_logged_not_raised(self, recorder, caplog) -> None:
+        class Broken:
+            def __call__(self):
+                raise RuntimeError("no database")
+
+        await bank_account_changed(Broken(), Notifier(recorder), 3, 1)
+        assert "notifying of household 3's bank account failed" in caplog.text
 
 
 @pytest.fixture

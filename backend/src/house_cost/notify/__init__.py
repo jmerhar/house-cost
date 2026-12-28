@@ -18,7 +18,7 @@ from .messages import language, render
 logger = logging.getLogger(__name__)
 
 #: The kinds of notification a person can turn off, by the name their preferences use.
-EVENTS = ("new_bill", "price_change", "contract", "missing_bill")
+EVENTS = ("new_bill", "price_change", "contract", "missing_bill", "bank_account")
 
 
 def with_recipient(url: str, email: str) -> str:

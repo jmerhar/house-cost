@@ -32,6 +32,15 @@ CATALOGUE: dict[str, dict[str, tuple[str, str]]] = {
             "No bill from {supplier} yet",
             "The last bill for {service} was dated {date}, and one usually comes {every}.",
         ),
+        "bank_account_changed": (
+            "{household}'s bank account changed",
+            "{person} set the account {household} is paid at to {iban}, held by {holder}. If "
+            "you did not expect this, check it before you pay anything into it.",
+        ),
+        "bank_account_removed": (
+            "{household}'s bank account removed",
+            "{person} removed the bank account {household} is paid at.",
+        ),
         "test": ("Test notification", "Notifications from House costs reach you here."),
     },
     "pt-PT": {
@@ -57,6 +66,16 @@ CATALOGUE: dict[str, dict[str, tuple[str, str]]] = {
         "missing_bill": (
             "Ainda não chegou a fatura de {supplier}",
             "A última fatura de {service} tem data de {date} e costuma chegar uma {every}.",
+        ),
+        "bank_account_changed": (
+            "A conta bancária de {household} foi alterada",
+            "{person} alterou a conta bancária de {household} para {iban}, com o titular "
+            "{holder}. Se não estava à espera desta alteração, confirme-a antes de fazer "
+            "qualquer transferência para esta conta.",
+        ),
+        "bank_account_removed": (
+            "A conta bancária de {household} foi removida",
+            "{person} removeu a conta bancária de {household}.",
         ),
         "test": ("Notificação de teste", "Vai receber aqui as notificações das Despesas da casa."),
     },

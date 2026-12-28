@@ -1,8 +1,9 @@
-"""Households and the people in them. Anyone may list them; only an admin changes them."""
+"""Households and the people in them. Anyone may list them; only an admin changes them, except a
+household's bank account, which its own members may also set."""
 
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, status
 from jigkit.models import utcnow
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -12,8 +13,10 @@ from ... import contacts
 from ...audit import record
 from ...auth import INVITATIONS, end_sessions, hash_password
 from ...models import Household, Invitation, Person, Role
+from ...notify.events import bank_account_changed
 from ..deps import AdminDep, DbDep, PersonDep, ServicesDep, get_or_404
 from ..schemas import (
+    BankAccountIn,
     HouseholdIn,
     HouseholdOut,
     InvitationLink,
@@ -64,6 +67,43 @@ async def update_household(
     await _flush_unique(db, "name_taken")
     out = HouseholdOut.model_validate(household)
     record(db, admin, "update", "household", household.id, before=before, after=out)
+    return out
+
+
+@router.put("/households/{household_id}/bank-account")
+async def set_bank_account(
+    household_id: int,
+    body: BankAccountIn,
+    person: PersonDep,
+    db: DbDep,
+    services: ServicesDep,
+    tasks: BackgroundTasks,
+) -> HouseholdOut:
+    """Set or remove the account a household is paid at: by one of its members, or an admin.
+
+    Once it is saved, everyone else hears of the change. Saving the account it already has
+    changes nothing, and records and tells nothing.
+    """
+    household = await get_or_404(db, Household, household_id)
+    if not person.is_admin and person.household_id != household.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "not_your_household")
+    try:
+        iban = contacts.iban(body.iban)
+    except contacts.InvalidContact as invalid:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, invalid.code) from None
+    holder = body.account_holder if iban else ""
+    if iban and not holder:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "account_holder_missing")
+    before = HouseholdOut.model_validate(household)
+    if (iban, holder) == (household.iban, household.account_holder):
+        return before
+    household.iban, household.account_holder = iban, holder
+    await db.flush()
+    out = HouseholdOut.model_validate(household)
+    record(db, person, "update", "household", household.id, before=before, after=out)
+    tasks.add_task(
+        bank_account_changed, services.sessionmaker, services.notifier, household.id, person.id
+    )
     return out
 
 

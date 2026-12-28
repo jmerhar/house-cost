@@ -1,0 +1,30 @@
+info:
+  name: Error - invalid IBAN
+  type: http
+  seq: 34
+
+http:
+  method: PUT
+  url: "{{base_url}}/api/households/1/bank-account"
+  headers:
+    - name: X-Requested-With
+      value: house-cost
+  body:
+    type: json
+    data: |-
+      {"iban": "PT50000201231234567890155", "account_holder": "Lúcia"}
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "422"
+    - expression: res.body.detail
+      operator: eq
+      value: "invalid_iban"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 0

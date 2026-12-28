@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from ..auth import MIN_PASSWORD_LENGTH
-from ..contacts import PHONE_TYPED
+from ..contacts import IBAN_TYPED, PHONE_TYPED
 from ..models import WHOLE
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -50,12 +50,26 @@ class HouseholdOut(Out):
     name: str
     position: int
     active: bool
+    #: Where the other households pay this one, seen by everyone logged in; "" for none.
+    iban: str
+    account_holder: str
 
 
 class HouseholdIn(BaseModel):
+    """A household's name, place and whether it is active; its bank account is set apart, by
+    ``BankAccountIn``, which its own members may also do."""
+
     name: Name
     position: int = 0
     active: bool = True
+
+
+class BankAccountIn(BaseModel):
+    """A household's bank account as typed. The route checks the IBAN and keeps it without
+    spaces; an empty IBAN removes the account, and an IBAN needs the name it is held in."""
+
+    iban: Annotated[str, StringConstraints(max_length=50, pattern=IBAN_TYPED)]
+    account_holder: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
 
 
 class PersonOut(Out):
@@ -112,7 +126,7 @@ class PersonUpdate(BaseModel):
     phone: Phone | None = None
 
 
-Event = Literal["new_bill", "price_change", "contract", "missing_bill"]
+Event = Literal["new_bill", "price_change", "contract", "missing_bill", "bank_account"]
 
 
 class Me(PersonOut):

@@ -478,7 +478,7 @@ describe("Account", () => {
       language: null,
       email: "lucia@example.com",
       phone: "912 345 678",
-      notify_on: { new_bill: false, price_change: true, contract: true, missing_bill: true },
+      notify_on: { new_bill: false, price_change: true, contract: true, missing_bill: true, bank_account: true },
     });
     expect(screen.getByLabelText(/^Phone number/)).toHaveValue("+351912345678");
     expect(screen.getByText(/taken as \+351\./)).toBeInTheDocument();

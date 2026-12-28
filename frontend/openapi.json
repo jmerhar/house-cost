@@ -239,6 +239,28 @@
         "title": "Balances",
         "type": "object"
       },
+      "BankAccountIn": {
+        "description": "A household's bank account as typed. The route checks the IBAN and keeps it without\nspaces; an empty IBAN removes the account, and an IBAN needs the name it is held in.",
+        "properties": {
+          "account_holder": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Account Holder",
+            "type": "string"
+          },
+          "iban": {
+            "maxLength": 50,
+            "pattern": "^[A-Za-z0-9\\s]*$",
+            "title": "Iban",
+            "type": "string"
+          }
+        },
+        "required": [
+          "iban"
+        ],
+        "title": "BankAccountIn",
+        "type": "object"
+      },
       "BillIn": {
         "description": "A bill; its total is the sum of its lines.",
         "properties": {
@@ -1125,6 +1147,7 @@
         "type": "object"
       },
       "HouseholdIn": {
+        "description": "A household's name, place and whether it is active; its bank account is set apart, by\n``BankAccountIn``, which its own members may also do.",
         "properties": {
           "active": {
             "default": true,
@@ -1151,9 +1174,17 @@
       },
       "HouseholdOut": {
         "properties": {
+          "account_holder": {
+            "title": "Account Holder",
+            "type": "string"
+          },
           "active": {
             "title": "Active",
             "type": "boolean"
+          },
+          "iban": {
+            "title": "Iban",
+            "type": "string"
           },
           "id": {
             "title": "Id",
@@ -1172,7 +1203,9 @@
           "id",
           "name",
           "position",
-          "active"
+          "active",
+          "iban",
+          "account_holder"
         ],
         "title": "HouseholdOut",
         "type": "object"
@@ -1446,7 +1479,8 @@
                 "new_bill",
                 "price_change",
                 "contract",
-                "missing_bill"
+                "missing_bill",
+                "bank_account"
               ]
             },
             "title": "Notify On",
@@ -1564,7 +1598,8 @@
                     "new_bill",
                     "price_change",
                     "contract",
-                    "missing_bill"
+                    "missing_bill",
+                    "bank_account"
                   ]
                 },
                 "type": "object"
@@ -5215,6 +5250,59 @@
           }
         },
         "summary": "Update Household",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/households/{household_id}/bank-account": {
+      "put": {
+        "description": "Set or remove the account a household is paid at: by one of its members, or an admin.\n\nOnce it is saved, everyone else hears of the change. Saving the account it already has\nchanges nothing, and records and tells nothing.",
+        "operationId": "set_bank_account_api_households__household_id__bank_account_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "household_id",
+            "required": true,
+            "schema": {
+              "title": "Household Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseholdOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Bank Account",
         "tags": [
           "people"
         ]

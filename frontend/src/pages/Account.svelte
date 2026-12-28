@@ -5,6 +5,7 @@
   import Trash2 from "@lucide/svelte/icons/trash-2";
   import { onMount } from "svelte";
   import type { Passkey, SessionOut } from "../lib/api";
+  import BankAccountForm from "../lib/BankAccountForm.svelte";
   import { useApp } from "../lib/context";
   import { errorMessage } from "../lib/errors";
   import { moment } from "../lib/format";
@@ -32,6 +33,7 @@
     ["price_change", m.notify_price_change],
     ["contract", m.notify_contract],
     ["missing_bill", m.notify_missing_bill],
+    ["bank_account", m.notify_bank_account],
   ] as const;
   type Event = (typeof EVENTS)[number][0];
 
@@ -43,11 +45,14 @@
     price_change: true,
     contract: true,
     missing_bill: true,
+    bank_account: true,
     ...app.me?.notify_on,
   });
   let notifyError = $state("");
   let notifyNotice = $state("");
   let notifyBusy = $state(false);
+
+  const ownHousehold = $derived(app.households.find((household) => household.id === app.me?.household_id));
 
   async function loadSessions(): Promise<void> {
     try {
@@ -171,6 +176,11 @@
   {#if notice}<p class="note">{notice}</p>{/if}
   <button type="submit" disabled={busy}>{busy ? m.saving() : m.save()}</button>
 </form>
+
+{#if ownHousehold}
+  <h2>{m.bank_account_own_title()}</h2>
+  <BankAccountForm household={ownHousehold} />
+{/if}
 
 {#if channels.length}
   <h2>{m.notify_title()}</h2>

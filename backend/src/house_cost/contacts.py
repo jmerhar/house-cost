@@ -1,4 +1,5 @@
-"""A person's email address and phone number, as they type them and as notifications use them."""
+"""A person's email address and phone number, and a household's IBAN: checked as people type
+them, and kept in the one form the app uses."""
 
 import re
 
@@ -8,7 +9,8 @@ PHONE_TYPED = r"^[+\d\s().\-/]*$"
 
 
 class InvalidContact(ValueError):
-    """An address or number that cannot be one: ``code`` is "invalid_email" or "invalid_phone"."""
+    """An address or number that cannot be one: ``code`` is "invalid_email", "invalid_phone" or
+    "invalid_iban"."""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
@@ -39,3 +41,30 @@ def phone(value: str, country_code: str) -> str:
     if not re.fullmatch(r"\+\d{8,15}", digits):
         raise InvalidContact("invalid_phone")
     return digits
+
+
+#: Characters people write an IBAN with, before it is normalised: letters, digits and spaces.
+IBAN_TYPED = r"^[A-Za-z0-9\s]*$"
+
+
+def iban(value: str) -> str:
+    """An IBAN in its electronic form ("PT50000201231234567890154"), or "" for none.
+
+    Spaces are dropped and letters upper-cased. It must be a country's two letters, two check
+    digits and up to 30 letters or digits, and pass the ISO 13616 check (mod 97), which catches
+    any single mistyped character and any two swapped.
+    """
+    compact = re.sub(r"\s", "", value).upper()
+    if not compact:
+        return ""
+    if not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", compact):
+        raise InvalidContact("invalid_iban")
+    rearranged = compact[4:] + compact[:4]
+    if int("".join(str(int(char, 36)) for char in rearranged)) % 97 != 1:
+        raise InvalidContact("invalid_iban")
+    return compact
+
+
+def iban_grouped(value: str) -> str:
+    """An IBAN in groups of four, as it is printed for people to read and type."""
+    return " ".join(value[i : i + 4] for i in range(0, len(value), 4))

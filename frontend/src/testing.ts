@@ -50,8 +50,16 @@ export function fakeApi(routes: Record<string, Handler>): { api: Api; calls: Cal
   return { api: new Api("/api", fetcher as typeof fetch), calls };
 }
 
-export const LUCIA: Household = { id: 1, name: "Lúcia", position: 0, active: true };
-export const OWNERS: Household = { id: 2, name: "Tiago + Marta", position: 1, active: true };
+export const LUCIA: Household = { id: 1, name: "Lúcia", position: 0, active: true, iban: "", account_holder: "" };
+/** The owners, paid at the example IBAN the registry publishes, which belongs to no one. */
+export const OWNERS: Household = {
+  id: 2,
+  name: "Tiago + Marta",
+  position: 1,
+  active: true,
+  iban: "PT50000201231234567890154",
+  account_holder: "Tiago Silva",
+};
 export const HOUSEHOLDS = [LUCIA, OWNERS];
 
 export const ELECTRICITY: Category = { id: 10, name: "Electricity", description: "", active: true };
@@ -73,7 +81,7 @@ export const ADMIN: Me = {
   phone: "",
   notify_channels: ["email", "signal"],
   phone_country_code: "351",
-  notify_on: { new_bill: true, price_change: true, contract: true, missing_bill: true },
+  notify_on: { new_bill: true, price_change: true, contract: true, missing_bill: true, bank_account: true },
 };
 export const MEMBER: Me = { ...ADMIN, id: 2, name: "Tiago", login: "tiago", role: "member", household_id: OWNERS.id, household_name: OWNERS.name };
 
