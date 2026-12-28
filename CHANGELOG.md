@@ -8,7 +8,8 @@ what under **Upgrading**. Before 1.0, a minor release may.
 
 ### Changed
 
-- Updated the interface's dependencies, among them Svelte 5.63 and jigkit 0.28.
+- Updated dependencies, among them jigkit 0.28 in the backend and the interface, Svelte 5.63
+  and the Anthropic library 2.25.
 - Where to pay is shown as a transfer slip: the beneficiary, the IBAN in a monospaced face and
   the amount, on a line of its own under each suggested payment and in the settlement form, with
   a button to copy the IBAN and another to copy the amount.
