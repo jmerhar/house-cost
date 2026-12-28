@@ -37,7 +37,7 @@
 {:else}
   <ul class="cards">
     {#each balances.households as household (household.household_id)}
-      <li class="card" class:owed={household.balance_cents > 0} class:owes={household.balance_cents < 0}>
+      <li class={["card", { owed: household.balance_cents > 0, owes: household.balance_cents < 0 }]}>
         <strong>{household.name}</strong>
         <span class="standing">{standing(household.balance_cents)}</span>
         <dl class="figures">
@@ -64,7 +64,7 @@
   {:else}
     <ul class="list">
       {#each balances.transfers as transfer (transfer.from_id + "-" + transfer.to_id)}
-        {@const payee = app.households.find((h) => h.id === transfer.to_id)}
+        {const payee = $derived(app.households.find((h) => h.id === transfer.to_id))}
         <li>
           <span class="what">
             {m.transfer_line({

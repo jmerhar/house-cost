@@ -113,7 +113,7 @@
 {:else}
   <ul class="list">
     {#each entries as entry (entry.id)}
-      {@const Icon = ICONS[entry.entity] ?? Activity}
+      {const Icon = $derived(ICONS[entry.entity] ?? Activity)}
       <li class="entry">
         <span class="entry-icon {entry.action}"><Icon /></span>
         <span class="what">
